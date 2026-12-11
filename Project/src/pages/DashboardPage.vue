@@ -46,7 +46,6 @@ function participants(count: number) {
   return quantity(count, 'участник', 'участника', 'участников')
 }
 const matchingCount = computed(() => points.value.reduce((sum, point) => sum + point.count, 0))
-const today = new Intl.DateTimeFormat('ru', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 const metrics = computed(() => [
   { label: 'Участники', value: dashboard.value?.stats.users },
   { label: 'Города', value: dashboard.value?.stats.cities },
@@ -118,11 +117,6 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 
 <template lang="pug">
 .dashboard
-  .dashboard-intro
-    div
-      p.today {{ today }}
-      h1 Клан сегодня
-        span .
   p.inline-error(v-if="dashboardError") {{ dashboardError }}
     button.button.small(@click="loadDashboard") Повторить
   .summary-strip
@@ -263,17 +257,7 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 .dashboard-teams .empty-message{margin:0;padding:0}
 .aside-note{padding:1.3rem .8rem;color:#7d886e}.aside-note>svg{color:#695238;font-size:1.3rem}.aside-note p{font-family:'Oswald',sans-serif;color:#b8bda9;font-size:1.25rem;margin:.6rem 0 .4rem}.aside-note span{font-size:.67rem;line-height:1.8}.challenge-preview>svg{font-size:.7rem}.inline-error .button{margin-left:.8rem}
 
-.today {
-  font-weight: 800;
-  font-size: .72rem;
-  text-transform: uppercase;
-  letter-spacing: .12em;
-  color: var(--accent);
-  margin-bottom: .35rem;
-}
-.dashboard-intro { margin-bottom: 1.2rem }
-.dashboard-intro h1 { font-size: clamp(2rem, 6vw, 2.8rem); letter-spacing: -.05em }
-.dashboard-intro h1 span, .text-link, .activity-footer button { color: var(--accent) }
+.text-link, .activity-footer button { color: var(--accent) }
 .summary-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -87,7 +87,7 @@ async function logout() {
       .topbar-start
         button.icon-button.mobile-menu(aria-label="Открыть меню" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen")
           Icon(name="bars")
-        span.mobile-brand(v-if="route.name === 'dashboard'") КЛАН
+        img.mobile-brand(v-if="route.name === 'dashboard'" src="@/assets/klan-wordmark.jpg" width="96" height="24" alt="Клан")
         nav.breadcrumbs(aria-label="Хлебные крошки")
           RouterLink(to="/") Главная
           Icon(name="chevron-right")
@@ -167,7 +167,7 @@ async function logout() {
   .home-shell .account-profile :deep(.user-avatar-copy),
   .home-shell .breadcrumbs, .home-shell .mobile-menu { display: none }
   .home-shell .topbar { min-height: 3.8rem; padding-inline: 1rem; border: 0 }
-  .mobile-brand { display: block; font: 700 1.55rem Oswald, sans-serif; letter-spacing: .04em }
+  .mobile-brand { display: block; width: clamp(4.5rem, 24vw, 6rem); height: auto; }
   .home-shell .main-content { padding-top: .75rem }
   .home-shell .workspace { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)) }
   .home-nav {
