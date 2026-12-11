@@ -32,6 +32,7 @@ const navigation = [
     { to: '/events', title: 'Встречи', icon: 'calendar-days' },
     { to: '/challenges', title: 'Челленджи', icon: 'fire' },
     { to: '/checklist', title: 'Чек-лист дня', icon: 'calendar-days' },
+    { to: '/notes', title: 'Заметки', icon: 'microphone' },
   ] },
   { title: 'СООБЩЕСТВО', links: [
     { to: '/news', title: 'Новости', icon: 'newspaper' },

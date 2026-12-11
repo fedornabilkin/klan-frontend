@@ -21,6 +21,7 @@ const router = createRouter({
           { path: `${resource}/:id`, name: `${resource}-detail`, component: () => import('@/pages/ResourceDetailPage.vue'), meta: { title, resource, detail: true } },
         ]),
         { path: 'checklist', name: 'checklist', component: () => import('@/pages/ChecklistPage.vue'), meta: { title: 'Чек-лист дня' } },
+        { path: 'notes', name: 'notes', component: () => import('@/pages/NotesPage.vue'), meta: { title: 'Заметки' } },
         { path: 'stats', name: 'stats', component: () => import('@/pages/StatsPage.vue'), meta: { title: 'Статистика' } },
         { path: 'admin', name: 'admin', component: () => import('@/pages/AdminPage.vue'), meta: { title: 'Управление', capability: 'content.manage' } },
         { path: 'admin/access', name: 'access-settings', component: () => import('@/pages/AccessSettingsPage.vue'), meta: { title: 'Постоянный доступ', admin: true } },

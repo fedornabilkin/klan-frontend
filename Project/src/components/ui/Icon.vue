@@ -6,7 +6,7 @@ import {
   faCalendarDays, faChartSimple, faCheck, faCheckCircle, faChevronDown, faChevronLeft, faChevronRight,
   faChevronUp, faCircleInfo, faCircleQuestion, faClock, faClose, faCompass, faDownload, faEllipsis, faEnvelope, faExpand, faFileImport, faFilter,
   faFire, faFlag, faGear, faGlobe, faHouse, faLayerGroup, faList, faLocationDot, faLock, faMagnifyingGlass,
-  faMap, faMedal, faMessage, faMinus, faMountain, faMountainSun, faNewspaper, faPaperPlane, faPen, faPeopleGroup, faPlus, faQuoteLeft,
+  faMicrophone, faStop, faMap, faMedal, faMessage, faMinus, faMountain, faMountainSun, faNewspaper, faPaperPlane, faPen, faPeopleGroup, faPlus, faQuoteLeft,
   faRightFromBracket, faRocket, faRotateRight, faScroll, faSearch, faShield, faShieldHalved, faSliders, faStar,
   faTags, faTent, faThumbsUp, faTrash, faTrophy, faUpload, faUser, faUserPlus, faUserSecret, faUserTie, faUsers, faXmark,
 } from '@fortawesome/free-solid-svg-icons';
@@ -14,6 +14,7 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 
 const props = defineProps<{ name: string; size?: string | number; title?: string }>();
 const icons: Record<string, IconDefinition> = {
+  microphone: faMicrophone, stop: faStop,
   down: faArrowDown, descending: faArrowDownWideShort, ascending: faArrowDownShortWide,
   'arrow-right': faArrowRight, 'arrow-left': faArrowLeft, 'arrow-up-right-from-square': faArrowUpRightFromSquare,
   bars: faBars, menu: faBars, bell: faBell, bolt: faBolt, backpack: faBagShopping, bullseye: faBullseye, 'file-import': faFileImport, book: faBook, 'book-open': faBookOpen, calendar: faCalendar,
