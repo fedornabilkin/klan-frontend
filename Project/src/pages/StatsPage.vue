@@ -55,19 +55,19 @@ useRealtime(message => { if (message.type === 'invalidate' && ['stats','*'].incl
       .stats-kpi
         Icon(name="users")
         strong {{ stats.users }}
-        span участников
+        span Участники
       .stats-kpi
         Icon(name="globe")
         strong {{ stats.cities.length }}
-        span городов
+        span Города
       .stats-kpi
         Icon(name="flag")
         strong {{ stats.teams.length }}
-        span команд
+        span Команды
       .stats-kpi
         Icon(name="bolt")
         strong {{ totalActivity }}
-        span событий за период
+        span События за период
     .stats-grid
       section.stats-panel
         .stats-heading
@@ -142,12 +142,12 @@ useRealtime(message => { if (message.type === 'invalidate' && ['stats','*'].incl
 <style scoped>
 .stats-page { display: grid; gap: 1.5rem; }
 .stats-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
-.stats-kpi { display: grid; gap: .5rem; padding: 1.5rem; background: #1b1c1e; border: 1px solid #2b2c2e; border-radius: .75rem; }
+.stats-kpi { display: grid; gap: .5rem; padding: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .stats-kpi :deep(svg) { color: #ff7a00; }
 .stats-kpi strong { font-size: 2.4rem; font-weight: 650; line-height: 1.2; }
 .stats-kpi span { color: #929297; font-size: .8rem; }
 .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.stats-panel { padding: 1.5rem; background: #191a1c; border: 1px solid #2b2c2e; border-radius: .75rem; min-width: 0; }
+.stats-panel { padding: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; }
 .stats-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
 .stats-heading h2 { font-size: 1rem; margin: 0; }
 .stats-heading p { font-size: .8rem; color: #929297; margin: .3rem 0 0; }

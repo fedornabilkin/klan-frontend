@@ -123,12 +123,12 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
 .member-filters legend { padding: 0 .3rem; font-size: .87rem; font-weight: 700; }
 .filter-buttons, .filter-summary { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .member-filter, .filter-reset { font: inherit; font-size: .8rem; cursor: pointer; }
-.member-filter { padding: .5rem .85rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); color: inherit; }
+.member-filter { padding: .5rem .85rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: inherit; }
 .member-filter:hover, .member-filter[aria-pressed="true"] { border-color: var(--accent); }
 .member-filter[aria-pressed="true"] { background: var(--accent); color: #171815; }
 .filter-summary { margin-top: .75rem; color: var(--muted); font-size: .78rem; }
 .filter-reset { margin-left: auto; padding: .3rem; border: 0; background: none; color: var(--accent); }
-.admin-table-wrap { border: 1px solid var(--border, #2c2d2f); border-radius: .75rem; overflow: hidden; background: var(--surface, #191a1c); }
+.admin-table-wrap { border: 1px solid var(--border, #2c2d2f); border-radius: var(--radius); overflow: hidden; background: var(--surface, var(--surface)); }
 .admin-table-head { display: flex; justify-content: space-between; padding: 1rem 1.25rem; background: #ffffff03; color: #a6a6aa; font-size: .8rem; }
 .admin-row { display: flex; gap: 1.25rem; align-items: center; padding: 1.25rem; border-top: 1px solid #ffffff0b; }
 .admin-row-main { min-width: 0; flex: 1; }

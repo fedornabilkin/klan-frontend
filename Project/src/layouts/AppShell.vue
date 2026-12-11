@@ -54,7 +54,7 @@ async function logout() {
 </script>
 
 <template lang="pug">
-.app-shell(:class="{ 'home-shell': route.name === 'dashboard' }")
+.app-shell
   button.mobile-backdrop(v-if="menuOpen" aria-label="Закрыть меню" @click="menuOpen = false")
   aside.sidebar(:class="{ 'is-open': menuOpen }")
     RouterLink.brand(to="/" @click="menuOpen = false" aria-label="Клан — главная")
@@ -87,7 +87,8 @@ async function logout() {
       .topbar-start
         button.icon-button.mobile-menu(aria-label="Открыть меню" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen")
           Icon(name="bars")
-        img.mobile-brand(v-if="route.name === 'dashboard'" src="@/assets/klan-wordmark.jpg" width="96" height="24" alt="Клан")
+        RouterLink.mobile-brand(to="/" aria-label="Клан — главная")
+          img(src="@/assets/klan-wordmark.jpg" width="96" height="24" alt="Клан")
         nav.breadcrumbs(aria-label="Хлебные крошки")
           RouterLink(to="/") Главная
           Icon(name="chevron-right")
@@ -119,17 +120,17 @@ async function logout() {
     footer.app-footer
       span KLAN / СИЛА В ЛЮДЯХ
       RouterLink(to="/feedback") Сделаем сообщество лучше
-    nav.home-nav(v-if="route.name === 'dashboard'" aria-label="Быстрый доступ")
+    nav.mobile-nav(aria-label="Быстрый доступ")
       RouterLink(to="/")
         Icon(name="compass")
         | Главная
-      RouterLink(to="/challenges")
+      RouterLink(to="/challenges" :class="{ active: route.meta.resource === 'challenges' }")
         Icon(name="fire")
         | Вызовы
       RouterLink(to="/checklist")
         Icon(name="check-circle")
         | Чек-лист
-      RouterLink(to="/users")
+      RouterLink(to="/users" :class="{ active: route.meta.resource === 'users' }")
         Icon(name="users")
         | Люди
       button(type="button" :aria-expanded="menuOpen" @click="menuOpen = true")
@@ -144,33 +145,20 @@ async function logout() {
 @media(max-width:40rem){.topbar{gap:.4rem;padding-inline:.75rem}.topbar-start{flex:0 0 auto}.breadcrumbs,.header-rules{display:none}.topbar-actions{flex:1 1 auto;justify-content:flex-end;gap:.35rem}.topbar-account{max-width:100%;padding-left:.5rem}.account-profile{gap:.45rem;min-width:0}.account-caption{max-width:calc(100vw - 11.5rem)}.account-caption strong{font-size:.68rem}.account-caption span{font-size:.55rem}.account-logout{margin-left:0}.account-error{padding-inline:.75rem}}
 @media(max-width:40rem){
   .topbar{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
-  .topbar-start{display:contents}.mobile-menu{grid-area:1/1}.topbar-actions{grid-area:1/2}
-  .breadcrumbs{display:flex;grid-column:1/-1;grid-row:2;padding:.2rem .15rem;gap:.45rem}
-  .breadcrumbs>a{flex-shrink:0}.breadcrumbs>[aria-current]{flex-shrink:1}
+  .topbar-actions{grid-area:1/2}
 }
 
-.home-shell {
-  --bg: #141414;
-  --surface: #202020;
-  --surface-raised: #2a2928;
-  --border: #343332;
-  --text: #faf8f6;
-  --accent: #ff792f;
-  --muted: #b6b3b0;
-  --radius: 1.25rem;
-  color: var(--text);
-  background: var(--bg);
-}
-.home-shell .topbar, .home-shell .sidebar { background: #161616 }
-.mobile-brand, .home-nav { display: none }
+.mobile-brand, .mobile-nav { display: none }
 @media (max-width: 40rem) {
-  .home-shell .account-profile :deep(.user-avatar-copy),
-  .home-shell .breadcrumbs, .home-shell .mobile-menu { display: none }
-  .home-shell .topbar { min-height: 3.8rem; padding-inline: 1rem; border: 0 }
-  .mobile-brand { display: block; width: clamp(4.5rem, 24vw, 6rem); height: auto; }
-  .home-shell .main-content { padding-top: .75rem }
-  .home-shell .workspace { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)) }
-  .home-nav {
+  .account-profile :deep(.user-avatar-copy),
+  .breadcrumbs, .mobile-menu { display: none }
+  .topbar-start { grid-area: 1/1 }
+  .topbar { min-height: 3.8rem; padding-inline: 1rem; border: 0 }
+  .mobile-brand { display: flex; align-items: center; min-height: 2.75rem }
+  .mobile-brand img { width: clamp(4.5rem, 24vw, 6rem); height: auto; }
+  .main-content { padding-top: .75rem }
+  .workspace { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)) }
+  .mobile-nav {
     position: fixed;
     inset: auto 0 0;
     z-index: 40;
@@ -180,7 +168,7 @@ async function logout() {
     border-top: 1px solid var(--border);
     background: #161616;
   }
-  .home-nav a, .home-nav button {
+  .mobile-nav a, .mobile-nav button {
     display: grid;
     place-items: center;
     align-content: center;
@@ -192,7 +180,7 @@ async function logout() {
     background: none;
     border: 0;
   }
-  .home-nav svg { font-size: 1.15rem }
-  .home-nav a[aria-current], .home-nav button:hover { color: var(--accent) }
+  .mobile-nav svg { font-size: 1.15rem }
+  .mobile-nav a.active, .mobile-nav a[aria-current], .mobile-nav button:hover { color: var(--accent) }
 }
 </style>

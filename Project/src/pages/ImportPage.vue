@@ -185,7 +185,7 @@ async function importProfile() {
 <style scoped>
 .import-page { display: grid; gap: 1.5rem; }
 .import-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 1.5rem; align-items: start; }
-.import-panel { padding: 1.75rem; background: #191a1c; border: 1px solid #2b2c2e; border-radius: .75rem; }
+.import-panel { padding: 1.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .import-panel h2 { font-size: 1.1rem; margin: 0 0 .75rem; }
 .import-panel h3 { font-size: .95rem; margin: 0; }
 .import-panel > p { color: #949499; line-height: 1.7; font-size: .85rem; margin: 0 0 1.25rem; }

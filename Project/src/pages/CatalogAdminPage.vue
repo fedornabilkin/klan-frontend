@@ -23,6 +23,7 @@ const applyFilters = useQueryFilters();
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+const locationOptions = [{ value:'countries', title:'Страны' }, { value:'cities', title:'Города' }] as const;
 const canManage = computed(() => auth.isAdmin || Boolean((auth.user as User | null)?.access?.capabilities.includes('catalog.manage')));
 type CatalogTab = CatalogKind | 'countries' | 'cities';
 const tab = computed<CatalogTab>(() => ['items','countries','cities'].includes(String(route.query.catalog)) ? route.query.catalog as CatalogTab : 'tags');
@@ -107,7 +108,7 @@ onBeforeUnmount(() => { disposed = true; controller?.abort(); if (realtimeTimer)
         template(#icon)
           Icon(name="backpack")
         | Предметы и снаряжение
-      NButton(v-for="option in [{ value:'countries', title:'Страны' }, { value:'cities', title:'Города' }] as const" :key="option.value" :type="tab === option.value ? 'primary' : 'default'" :aria-pressed="tab === option.value" @click="changeCatalog(option.value)")
+      NButton(v-for="option in locationOptions" :key="option.value" :type="tab === option.value ? 'primary' : 'default'" :aria-pressed="tab === option.value" @click="changeCatalog(option.value)")
         template(#icon)
           Icon(:name="option.value === 'countries' ? 'globe' : 'location-dot'")
         | {{ option.title }}
@@ -165,12 +166,12 @@ onBeforeUnmount(() => { disposed = true; controller?.abort(); if (realtimeTimer)
 .catalog-page { display: grid; gap: 1.25rem; }
 .catalog-switch { display: flex; gap: .75rem; flex-wrap: wrap; }
 .catalog-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
-.catalog-stat { display: grid; gap: .4rem; padding: 1rem; border: 1px solid #ffffff12; border-radius: .75rem; background: #191d19; }
+.catalog-stat { display: grid; gap: .4rem; padding: 1rem; border: 1px solid #ffffff12; border-radius: var(--radius); background: var(--surface); }
 .catalog-stat strong { color: #f1f3ec; font-size: 1.55rem; }
 .catalog-stat span { color: #9aa491; font-size: .72rem; }
 .catalog-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .catalog-note { font-size: .8rem; }
-.catalog-list { background: #191d19; border: 1px solid #ffffff12; border-radius: .75rem; overflow: hidden; }
+.catalog-list { background: var(--surface); border: 1px solid #ffffff12; border-radius: var(--radius); overflow: hidden; }
 .catalog-list-head { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem; color: #9da697; font-size: .75rem; }
 .catalog-row { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-top: 1px solid #ffffff0c; }
 .catalog-entry-copy { min-width: 0; flex: 1; }

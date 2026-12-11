@@ -150,7 +150,7 @@ template(v-if="saved")
 
 <style scoped>
 .access-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:1rem }
-.access-card { min-width:0; padding:clamp(1rem,3vw,1.5rem); border:1px solid var(--border,#333733); background:var(--surface,#191b19); border-radius:1rem }
+.access-card { min-width:0; padding:clamp(1rem,3vw,1.5rem); border:1px solid var(--border,#333733); background:var(--surface,#191b19); border-radius: var(--radius) }
 h2 { margin:0; font-size:1.15rem }
 p,small { color:var(--muted,#a4aa9f); line-height:1.55 }
 p { margin:.55rem 0 1rem }
