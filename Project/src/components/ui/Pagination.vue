@@ -21,7 +21,7 @@ nav.pagination(v-if="pages > 1" aria-label="Страницы списка")
 
 <style scoped>
 .pagination { display: flex; justify-content: center; align-items: center; gap: .25rem; flex-wrap: wrap; margin-top: 2rem; }
-.pagination__button { min-width: 2.75rem; height: 2.75rem; border: 1px solid #ffffff14; border-radius: .6rem; color: #a5aaa3; background: #191c19; cursor: pointer; font: inherit; font-size: .8rem; transition: .18s ease; }
+.pagination__button { min-width: 2.75rem; height: 2.75rem; border: 1px solid #ffffff14; border-radius:var(--control-radius); color: #a5aaa3; background: #191c19; cursor: pointer; font: inherit; font-size: .8rem; transition: .18s ease; }
 .pagination__button:hover:not(:disabled) { border-color: #ff7a00; color: #ff9433; }
 .pagination__button.is-current { background: #ff7a00; color: #111; border-color: #ff7a00; font-weight: 800; }
 .pagination__button:disabled { opacity: .35; cursor: default; }

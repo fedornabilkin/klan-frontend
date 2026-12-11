@@ -259,7 +259,7 @@ onUnmounted(() => { disposed = true; controller.abort(); stopPolling(); });
 .login-panel h2 { font-weight: 750; font-size: 1.85rem; letter-spacing: -.035em; line-height: 1.2; margin: 0; }
 .login-panel__description { color: var(--muted); font-size: .78rem; line-height: 1.8; margin: 1rem 0 1.7rem; }
 .login-loading, .login-wait { display: flex; gap: .7rem; align-items: center; justify-content: center; padding: .75rem 0; color: var(--muted); font-size: .7rem; }
-.login-telegram { min-height: 3rem; display: flex; align-items: center; justify-content: center; gap: .65rem; border-radius: .6rem; background: var(--accent); text-decoration: none; color: #151b12; font-size: .85rem; font-weight: 800; }
+.login-telegram { min-height: 3rem; display: flex; align-items: center; justify-content: center; gap: .65rem; border-radius:var(--control-radius); background: var(--accent); text-decoration: none; color: #151b12; font-size: .85rem; font-weight: 800; }
 .login-telegram-button { font-weight: 800; }
 .login-config-note { color: #af9d78; font-size: .73rem; line-height: 1.7; }
 .login-modal-layout { display: grid; gap: 1rem; }
@@ -277,7 +277,7 @@ onUnmounted(() => { disposed = true; controller.abort(); stopPolling(); });
 .login-private p { margin: 0; font-size: .65rem; line-height: 1.65; }
 .login-private .ui-icon { color: var(--muted); }
 .login-error { display: flex; gap: .6rem; align-items: center; padding: .8rem; border-radius: .5rem; background: #983b231d; color: #d59c7b; font-size: .72rem; margin-top: 1rem; }
-.login-error button { background: transparent; color: inherit; border: 1px solid currentColor; border-radius: .25rem; padding: .3rem; cursor: pointer; }
+.login-error button { background: transparent; color: inherit; border: 1px solid currentColor; border-radius:var(--control-radius); padding: .3rem; cursor: pointer; }
 @media (min-width: 48rem) { .login-page { padding: 0 3rem; } .login-main { grid-template-columns: 1.2fr 1fr; gap: 4rem; min-height: calc(100dvh - 4.5rem); align-items: center; padding: 3rem 0; } .login-values { display: grid; }  .login-story { padding-top: 2rem; } .login-panel__content { padding: 2rem; } }
 @media (min-width: 70rem) { .login-main { gap: 7rem; } .login-topbar { height: 7rem; } .login-main { min-height: calc(100dvh - 7rem); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

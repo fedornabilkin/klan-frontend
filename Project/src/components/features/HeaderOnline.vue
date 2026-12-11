@@ -52,7 +52,7 @@ NModal(v-model:show="open" preset="card" title="Сейчас онлайн" style
 </template>
 
 <style scoped>
-.header-online{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .6rem;min-height:2.5rem;border:1px solid var(--border);border-radius:.5rem;background:transparent;color:var(--text);font:inherit;font-size:.76rem;white-space:nowrap;cursor:pointer}
+.header-online{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .6rem;min-height:2.5rem;border:1px solid var(--border);border-radius:var(--control-radius);background:transparent;color:var(--text);font:inherit;font-size:.76rem;white-space:nowrap;cursor:pointer}
 .header-online:hover{background:var(--surface-raised)}.header-online b{font-variant-numeric:tabular-nums}.online-dot{width:.45rem;height:.45rem;border-radius:50%;background:#929691}.online-dot.known{background:#77d79a}
 .online-list{list-style:none;margin:0;padding:.2rem;max-height:55vh;overflow:auto}.online-list li+li{margin-top:.65rem}
 </style>

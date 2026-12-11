@@ -237,7 +237,7 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); cle
 
 <style scoped>
 .calendar td.own-day { padding-inline: .12rem; }
-.day-edit,.cell-editor button { border: 1px solid var(--border); border-radius: .35rem; background: var(--surface); color: var(--accent); font: inherit; cursor: pointer; }
+.day-edit,.cell-editor button { border: 1px solid var(--border); border-radius:var(--control-radius); background: var(--surface); color: var(--accent); font: inherit; cursor: pointer; }
 .day-edit { width: 100%; min-height: 2rem; padding: 0; }
 .cell-editor :deep(input) { box-sizing: border-box; padding: .25rem .1rem; height: 2rem; text-align: center; appearance: textfield; }
 .cell-editor :deep(input::-webkit-inner-spin-button) { appearance: none; }

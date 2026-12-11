@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import {
-  faArrowRight, faArrowLeft, faArrowUpRightFromSquare, faBagShopping, faBars, faBell, faBolt, faBook, faBookOpen, faBullseye, faCalendar,
+  faArrowDown, faArrowDownWideShort, faArrowDownShortWide, faArrowRight, faArrowLeft, faArrowUpRightFromSquare, faBagShopping, faBars, faBell, faBolt, faBook, faBookOpen, faBullseye, faCalendar,
   faCalendarDays, faChartSimple, faCheck, faCheckCircle, faChevronDown, faChevronLeft, faChevronRight,
   faChevronUp, faCircleInfo, faCircleQuestion, faClock, faClose, faCompass, faDownload, faEllipsis, faEnvelope, faExpand, faFileImport, faFilter,
   faFire, faFlag, faGear, faGlobe, faHouse, faLayerGroup, faList, faLocationDot, faLock, faMagnifyingGlass,
@@ -14,6 +14,7 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 
 const props = defineProps<{ name: string; size?: string | number; title?: string }>();
 const icons: Record<string, IconDefinition> = {
+  down: faArrowDown, descending: faArrowDownWideShort, ascending: faArrowDownShortWide,
   'arrow-right': faArrowRight, 'arrow-left': faArrowLeft, 'arrow-up-right-from-square': faArrowUpRightFromSquare,
   bars: faBars, menu: faBars, bell: faBell, bolt: faBolt, backpack: faBagShopping, bullseye: faBullseye, 'file-import': faFileImport, book: faBook, 'book-open': faBookOpen, calendar: faCalendar,
   'calendar-days': faCalendarDays, chart: faChartSimple, 'chart-simple': faChartSimple, 'chart-line': faChartSimple,

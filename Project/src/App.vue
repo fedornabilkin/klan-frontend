@@ -10,10 +10,10 @@ const theme: GlobalThemeOverrides = {
     borderColor: '#41403f', textColorBase: '#faf8f6', borderRadius: '0.75rem',
     fontFamily: "'Manrope', 'Segoe UI', sans-serif",
   },
-  Button: { textColorPrimary: '#18100b', textColorHoverPrimary: '#18100b', textColorPressedPrimary: '#18100b', heightMedium: '2.75rem', heightLarge: '3rem', borderRadiusMedium: '0.85rem' },
+  Button: { textColorPrimary: '#18100b', textColorHoverPrimary: '#18100b', textColorPressedPrimary: '#18100b', heightMedium: '2.75rem', heightLarge: '3rem', borderRadiusMedium: '0.5rem' },
   Input: { heightMedium: '2.75rem', borderRadius: '0.85rem', color: '#191919' },
   Select: { peers: { InternalSelection: { heightMedium: '2.75rem', borderRadius: '0.85rem', color: '#191919' } } },
-  Modal: { peers: { Card: { borderRadius: '1.25rem' } } },
+  Modal: { peers: { Card: { borderRadius: '1rem' } } },
 };
 </script>
 

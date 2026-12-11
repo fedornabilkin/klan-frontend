@@ -69,8 +69,8 @@ async function save() {
   <div ref="element" class="profile-identity">
     <div class="identity-heading">
       <h1><UserAvatar :user="user" size="lg" /></h1>
-      <NButton v-if="editable && !editing" class="identity-edit" quaternary size="small" @click="start">
-        <template #icon><Icon name="pen" /></template>Изменить данные
+      <NButton v-if="editable && !editing" class="identity-edit" aria-label="Изменить данные" data-tooltip="Изменить данные" quaternary size="small" @click="start">
+        <template #icon><Icon name="pen" /></template>
       </NButton>
     </div>
     <form v-if="editing" class="identity-form" @submit.prevent="save">

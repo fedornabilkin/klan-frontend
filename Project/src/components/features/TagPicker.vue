@@ -34,5 +34,5 @@ onMounted(async()=>{try{available.value=(await api.get<ApiResponse<Tag[]>>('/tag
   p.modal-error(v-if="error" role="alert") {{ error }}
 </template>
 <style scoped>
-.selected-tags,.tag-suggestions{display:flex;gap:.4rem;flex-wrap:wrap}.selected-tags{margin-bottom:.7rem}.selected-tags button,.tag-suggestions button{font:inherit;font-size:.75rem;display:flex;align-items:center;gap:.5rem;cursor:pointer;border-radius:.4rem;padding:.4rem .6rem;border:1px solid #624129;color:#f1aa72;background:#33251c}.tag-suggestions{margin-top:.6rem}.tag-suggestions button{background:#252323;border-color:#3a3633;color:#afa39a}.tag-query{display:flex;gap:.5rem}.tag-hint{font-size:.7rem;color:#8e8782}.modal-error{color:#f2a19b;font-size:.8rem}
+.selected-tags,.tag-suggestions{display:flex;gap:.4rem;flex-wrap:wrap}.selected-tags{margin-bottom:.7rem}.selected-tags button,.tag-suggestions button{font:inherit;font-size:.75rem;display:flex;align-items:center;gap:.5rem;cursor:pointer;border-radius:var(--control-radius);padding:.4rem .6rem;border:1px solid #624129;color:#f1aa72;background:#33251c}.tag-suggestions{margin-top:.6rem}.tag-suggestions button{background:#252323;border-color:#3a3633;color:#afa39a}.tag-query{display:flex;gap:.5rem}.tag-hint{font-size:.7rem;color:#8e8782}.modal-error{color:#f2a19b;font-size:.8rem}
 </style>

@@ -38,7 +38,7 @@ async function save() {
     <div v-if="!isName" class="block-heading">
       <h2>О себе</h2>
       <NButton v-if="editable && !editing" quaternary size="small" aria-label="Изменить описание профиля" @click="start">
-        <template #icon><Icon name="pen" /></template>Изменить
+        <template #icon><Icon name="pen" /></template>
       </NButton>
     </div>
     <form v-if="editing" class="inline-form" @submit.prevent="save">

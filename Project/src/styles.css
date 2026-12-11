@@ -16,7 +16,8 @@
   --accent: #ff792f;
   --accent-hover: #ff985d;
   --accent-soft: #3b271c;
-  --radius: 1.25rem;
+  --radius: 1rem;
+  --control-radius: .5rem;
   --danger: #ed766b;
   font-family: Manrope, sans-serif;
   color: var(--text);
@@ -39,3 +40,7 @@
 @media(min-width:64rem){.sidebar{transform:none}.workspace{margin-left:15.2rem}.mobile-menu,.mobile-backdrop{display:none}.topbar{padding:0 2rem}.main-content{padding:2rem}.dashboard-grid{grid-template-columns:minmax(0,1fr) 18rem}.dashboard-intro h1{font-size:2.2rem}.intro-actions .button{font-size:.65rem;padding:.65rem .8rem}.app-footer{padding-inline:2rem}.metric-card{padding:1.1rem}.metric-icon{width:2.2rem;height:2.2rem}}
 @media(min-width:90rem){.main-content{padding:2.2rem 2.5rem}.topbar{padding-inline:2.5rem}.dashboard-grid{grid-template-columns:minmax(0,1fr) 20rem}.dashboard-intro h1{font-size:2.65rem}.metric-card{padding:1.3rem}.metric-icon{width:2.75rem;height:2.75rem}.metric-number{font-size:2rem}.metric-label{font-size:.7rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+body .n-button, body .n-tag, .icon-button, .button, .btn, .tag, .tag-toggle {
+  border-radius: var(--control-radius);
+}

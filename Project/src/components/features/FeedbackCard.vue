@@ -47,7 +47,7 @@ article.feedback-card.resource-card.feedback-preview
 .description { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.7; overflow-wrap: anywhere; white-space: pre-line; }
 .feedback-preview .description { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .feedback-tags { display: flex; flex-wrap: wrap; gap: .35rem; }
-.feedback-tags span { padding: .22rem .5rem; border-radius: .3rem; background: #282626; color: #c2b9b4; font-size: .7rem; }
+.feedback-tags span { padding: .22rem .5rem; border-radius:var(--control-radius); background: #282626; color: #c2b9b4; font-size: .7rem; }
 footer { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .65rem 1rem; margin-top: auto; padding-top: .85rem; border-top: 1px solid var(--border); }
 .feedback-meta { display: grid; gap: .2rem; color: var(--muted); font-size: .76rem; }
 </style>

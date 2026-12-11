@@ -20,5 +20,5 @@ template(v-else :key="attempt")
 
 <style scoped>
 .module-error { padding: 1.5rem; border: 1px solid #8f5c3244; border-radius: .75rem; background: #2f231922; color: #d1a57c; font-size: .85rem; }
-button { padding: .6rem 1rem; border: 1px solid #92643e; border-radius: .4rem; background: transparent; color: inherit; cursor: pointer; }
+button { padding: .6rem 1rem; border: 1px solid #92643e; border-radius:var(--control-radius); background: transparent; color: inherit; cursor: pointer; }
 </style>

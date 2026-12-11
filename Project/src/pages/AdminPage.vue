@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButtons from '@/components/ui/SortButtons.vue';
 import UserAvatar from "@/components/ui/UserAvatar.vue"
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -70,7 +71,7 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
       NInput.admin-search(v-model:value="filters.q" placeholder="Найти запись (от 3 символов)" clearable aria-label="Поиск записей")
         template(#prefix)
           Icon(name="search")
-      NSelect.admin-sort(v-model:value="filters.sort" :options="[{ label: 'Сначала новые', value: '-createdAt' }, { label: 'По названию', value: 'name' }, { label: 'По названию: Я–А', value: '-name' }]" aria-label="Сортировка")
+      SortButtons(v-model:value="filters.sort" :options="[{ label: 'Сначала новые', value: '-createdAt' }, { label: 'По названию', value: 'name' }, { label: 'По названию: Я–А', value: '-name' }]" aria-label="Сортировка")
       NButton(v-if="resource !== 'users'" type="primary" @click="edit(null)")
         template(#icon)
           Icon(name="plus")
@@ -118,7 +119,7 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
 .admin-toolbar { display: flex; flex-wrap: wrap; gap: .75rem; }
 .admin-resource { width: 13rem; }
 .admin-search { flex: 1; min-width: 12rem; }
-.admin-sort { width: 12rem; }
+
 .member-filters { margin: 0; padding: .75rem 1rem 1rem; min-width: 0; border: 1px solid var(--border); border-radius: .75rem; }
 .member-filters legend { padding: 0 .3rem; font-size: .87rem; font-weight: 700; }
 .filter-buttons, .filter-summary { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
@@ -137,5 +138,5 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
 .admin-row-main p { color: #929296; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: .4rem 0 0; }
 .admin-role { color: #a6a6aa; font-size: .75rem; }
 .admin-row-actions { display: flex; gap: .5rem; }
-@media(max-width: 42rem) { .admin-resource, .admin-sort { width: calc(50% - .4rem); } .admin-search { order: -1; flex-basis: 100%; } .admin-row { gap: .75rem; padding: 1rem; flex-wrap: wrap; } .admin-row-main { flex-basis: calc(100% - 6rem); } .admin-role { display: none; } }
+@media(max-width: 42rem) { .admin-resource { flex: 1; min-width: 8rem } .admin-search { order: -1; flex-basis: 100%; } .admin-row { gap: .75rem; padding: 1rem; flex-wrap: wrap; } .admin-row-main { flex-basis: calc(100% - 6rem); } .admin-role { display: none; } }
 </style>

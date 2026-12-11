@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { NButton } from 'naive-ui'
+import Icon from '@/components/ui/Icon.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { checklist, units, type ChecklistItem, type Unit } from '@/services/checklist'
 import { errorMessage } from '@/services/api'
@@ -15,12 +16,30 @@ const days = computed(() => {
   return Array.from({length: new Date(year!, m!, 0).getDate()}, (_, i) => month.value + '-' + pad(i+1))
 })
 const items = ref<ChecklistItem[]>([])
-const mine = computed(() => items.value.filter(item => item.mine))
+const mine = computed(() => items.value.filter(item => item.mine)
+  .sort((a, b) => Number(b.priority) - Number(a.priority)))
+const normalize = (text: string) => text.trim().toLowerCase().replaceAll('ё', 'е').replace(/\s+/g, ' ')
+const matches = computed(() => items.value.filter(item => normalize(item.name).includes(normalize(name.value))))
+const duplicate = computed(() => matches.value.find(item =>
+  item.unit === unit.value && item.id !== editing.value && normalize(item.name) === normalize(name.value)))
+const progress = computed(() => mine.value.filter(item => marks.value.get(item.id + today)).length)
+const saving = ref('')
+const saved = ref('')
+const notification = ref('')
 const marks = ref(new Map<string, number | boolean>())
 const table = ref<HTMLElement>()
 const busy = ref(false)
 const error = ref('')
 const loaded = ref(false)
+watch([notification, error], (_, __, onCleanup) => {
+  if (!loaded.value || saving.value || (!notification.value && !error.value)) return
+  const timer = window.setTimeout(() => {
+    notification.value = ''
+    error.value = ''
+    saved.value = ''
+  }, error.value ? 6000 : 2000)
+  onCleanup(() => window.clearTimeout(timer))
+})
 const titleInput = ref<HTMLInputElement>()
 const name = ref('')
 const unit = ref<Unit>('count')
@@ -44,6 +63,8 @@ async function perform(operation: () => Promise<void>) {
   if (busy.value) return
   busy.value = true
   error.value = ''
+  saved.value = ''
+  notification.value = ''
   try { await operation(); await refresh() }
   catch (e) { error.value = errorMessage(e); revision.value++ }
   finally { busy.value = false }
@@ -65,14 +86,47 @@ async function focusToday() {
 function selectMonth(event: Event) {
   void showMonth((event.target as HTMLInputElement).value)
 }
+function toggleMembership(item: ChecklistItem) {
+  void perform(async () => {
+    await checklist.membership(item.id, !item.mine)
+    notification.value = item.mine ? 'Убрано из списка. История сохранена.' : 'Добавлено в мой чек-лист'
+    if (name.value && !editing.value) name.value = ''
+  })
+}
+function togglePriority(item: ChecklistItem) {
+  void perform(async () => {
+    await checklist.priority(item.id, month.value, !item.priority)
+    notification.value = item.priority ? 'Приоритет снят' : 'В приоритете на этот месяц'
+  })
+}
 async function save() {
+  if (duplicate.value || !name.value.trim()) return
   await perform(async () => { await checklist.save(editing.value, name.value.trim(), unit.value); edit() })
 }
-function change(item: ChecklistItem, date: string, event: Event) {
+async function change(item: ChecklistItem, date: string, event: Event) {
   const input = event.target as HTMLInputElement
   if (!input.reportValidity()) { revision.value++; return }
   const value = item.unit === 'fact' ? input.checked : input.value === '' ? null : input.valueAsNumber
-  void perform(async () => { await checklist.mark(item.id, date, value) })
+  const key = item.id + date
+  busy.value = true
+  saving.value = key
+  saved.value = ''
+  error.value = ''
+  notification.value = 'Сохраняем…'
+  try {
+    await checklist.mark(item.id, date, value)
+    if (value === null) marks.value.delete(key)
+    else marks.value.set(key, value)
+    saved.value = key
+    notification.value = 'Сохранено'
+  } catch (e) {
+    notification.value = ''
+    error.value = errorMessage(e)
+    revision.value++
+  } finally {
+    busy.value = false
+    saving.value = ''
+  }
 }
 onMounted(() => showMonth(currentMonth))
 </script>
@@ -81,18 +135,28 @@ onMounted(() => showMonth(currentMonth))
 section.checklist
   PageHeader(title="Чек-лист дня")
   form.panel(@submit.prevent="save")
-    label Название позиции
-      input(ref="titleInput" v-model="name" required maxlength="100" :disabled="busy")
-    label Тип
-      select(aria-label="Тип" v-model="unit" :disabled="busy")
-        option(v-for="(label, key) in units" :value="key" :key="key") {{ label }}
-    NButton(type="primary" attr-type="submit" :disabled="busy || !name.trim()") {{ editing ? 'Сохранить' : 'Создать позицию' }}
-    NButton(v-if="editing" @click="edit()") Отмена
-  p(v-if="error" role="alert") {{ error }}
+    label {{ editing ? 'Название позиции' : 'Найти в Клане или создать' }}
+      input(ref="titleInput" v-model="name" placeholder="Например, чтение" type="search" required maxlength="100" :disabled="busy")
+    template(v-if="editing || name.trim()")
+      label Тип
+        select(aria-label="Тип" v-model="unit" :disabled="busy")
+          option(v-for="(label, key) in units" :value="key" :key="key") {{ label }}
+      NButton(v-if="!duplicate" type="primary" attr-type="submit" :disabled="busy || !name.trim()") {{ editing ? 'Сохранить' : 'Создать позицию' }}
+      span(v-else-if="editing") Такая позиция уже есть
+      NButton(v-if="editing" :disabled="busy" @click="edit()") Отмена
+    .choices(v-if="!editing && name.trim() && matches.length")
+      button.choice(v-for="item in matches" :key="item.id" type="button" :disabled="busy || item.mine" @click="toggleMembership(item)")
+        Icon(:name="item.mine ? 'check' : 'plus'")
+        span {{ item.name }} · {{ units[item.unit] }}
+        small(v-if="item.mine") В списке
+  .notice(role="status" v-if="notification || error" :class="{failed: error}") {{ error || notification }}
   h2 Мой чек-лист
+  p.hint(v-if="mine.length") Звезда поднимает позицию наверх в выбранном месяце.
+  p(v-if="month === currentMonth && mine.length") Сегодня выполнено {{ progress }} из {{ mine.length }}
   label Месяц
     input(type="month" :value="month" :disabled="busy" @change="selectMonth")
-  p(v-if="loaded && !mine.length") Создайте позицию или добавьте её из таблицы сообщества.
+  NButton(v-if="error && !loaded" :disabled="busy" @click="showMonth(month)") Повторить загрузку
+  p(v-if="loaded && !mine.length") Выберите позиции Клана ниже или найдите их через поиск.
   .scroll(ref="table" v-if="loaded && mine.length")
     table.calendar
       thead
@@ -101,11 +165,15 @@ section.checklist
           th(v-for="day in days" :key="day" scope="col" :aria-current="day === today ? 'date' : undefined") {{ Number(day.slice(-2)) }}
       tbody
         tr(v-for="item in mine" :key="item.id")
-          th(scope="row") {{ item.name }}
+          th(scope="row")
+            button.priority(type="button" :aria-pressed="item.priority" :aria-label="'Приоритет месяца: ' + item.name" :disabled="busy" @click="togglePriority(item)")
+              Icon(name="star")
+              span {{ item.name }}
             small {{ units[item.unit] }}
-          td(v-for="day in days" :key="day" :class="{today: day === today}")
+          td(v-for="day in days" :key="day" :class="{ today: day === today, saved: saved === item.id + day, saving: saving === item.id + day }")
             input(:key="revision" :type="item.unit === 'fact' ? 'checkbox' : 'number'" min="0" step="1" :aria-label="item.name + ' ' + day" :checked="marks.get(item.id + day) === true" :value="marks.get(item.id + day) ?? ''" :disabled="busy" @change="change(item, day, $event)")
-  h2 Рейтинг позиций сообщества
+  h2 Позиции Клана
+  p.hint Рейтинг по числу участников
   table.ranking(v-if="loaded && items.length")
     thead
       tr
@@ -119,9 +187,13 @@ section.checklist
         td
           span.badge(:aria-label="'Участников: ' + item.count") {{ item.count }}
         td
-          NButton(v-if="!item.mine" :disabled="busy" @click="perform(async () => { await checklist.join(item.id) })") Добавить себе
-          NButton(v-if="item.editable" :disabled="busy" @click="edit(item)") Изменить
-          span(v-if="item.mine && !item.editable") В моём списке
+          NButton(:disabled="busy" :aria-pressed="item.mine" :aria-label="(item.mine ? 'Убрать из списка: ' : 'Добавить себе: ') + item.name" @click="toggleMembership(item)")
+            template(#icon)
+              Icon(:name="item.mine ? 'minus' : 'plus'")
+            | {{ item.mine ? 'Убрать из списка' : 'Добавить себе' }}
+          NButton(v-if="item.editable" :aria-label="'Изменить ' + item.name" data-tooltip="Изменить" :disabled="busy" @click="edit(item)")
+            template(#icon)
+              Icon(name="pen")
   p(v-else-if="loaded") В сообществе пока нет позиций.
 </template>
 
@@ -135,7 +207,7 @@ input, select {
   color: var(--text);
   background: var(--bg);
   border: 1px solid #494949;
-  border-radius: .75rem;
+  border-radius: var(--control-radius);
   padding: .5rem;
   min-height: 2.75rem;
   min-width: 0;
@@ -160,7 +232,42 @@ small { display: block; font-weight: 500; color: var(--muted); margin-top: .2rem
 .ranking td:nth-child(2) { text-align: center }
 .ranking td:last-child, .ranking th:last-child { text-align: right }
 .ranking :deep(.n-button) { margin: .2rem 0 .2rem .4rem }
-[role=alert] { color: #ffb39f }
+.choices { flex-basis: 100%; display: flex; gap: .5rem; flex-wrap: wrap; min-width: 0 }
+.choice, .priority {
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+  border-radius: var(--control-radius);
+  gap: .4rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.choice { background: var(--surface-raised); padding: .5rem .75rem; overflow-wrap: anywhere }
+.choice svg, .priority[aria-pressed=true] svg { color: var(--accent) }
+.priority svg { color: #888 }
+.priority span, .choice span { min-width: 0; overflow-wrap: anywhere }
+.hint { color: var(--muted); font-size: .85rem; margin-bottom: .7rem }
+.notice {
+  position: fixed;
+  bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  background: #363330;
+  color: var(--text);
+  border-radius: var(--control-radius);
+  padding: .5rem 1rem;
+  pointer-events: none;
+  z-index: 45;
+}
+.notice.failed { color: #ffb39f }
+.saved input { outline: 2px solid #78bb8a }
+.saving input { outline: 2px solid var(--accent) }
 @media (max-width: 40rem) {
   form { display: grid; grid-template-columns: minmax(0, 1fr) auto }
   form label:first-child { grid-column: 1 / -1 }

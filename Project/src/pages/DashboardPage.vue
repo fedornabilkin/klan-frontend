@@ -55,6 +55,11 @@ const metrics = computed(() => [
 const nextEvent = computed(() => dashboard.value?.events[0])
 const ownTeam = computed(() => auth.user?.activeTeams[0])
 const ranking = computed(() => dashboard.value?.teamRanking)
+function pulseAction(action: string) {
+  if (action === 'вошёл в сообщество') return 'зашел'
+  if (action === 'вышел из сообщества') return 'вышел'
+  return action
+}
 function date(value?: string) { if (!value) return ''; const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('ru', {day:'numeric',month:'short'}).format(d) }
 function time(value: string) { return new Intl.DateTimeFormat('ru', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(value)) }
 function progress(start?: string, end?: string) { if (!start || !end) return 0; return Math.max(0, Math.min(100, ((Date.now() - Date.parse(start)) / (Date.parse(end) - Date.parse(start))) * 100)) }
@@ -221,7 +226,7 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
             .activity-copy
               UserAvatar(:user="event.actor")
               span.admin-label(v-if="event.actor.role === 'admin'") АДМИН
-              |  {{ event.action }}
+              |  {{ pulseAction(event.action) }}
               UserAvatar(v-if="event.target?.user && event.target.user.id !== event.actor.id" :user="event.target.user")
               RouterLink(v-else-if="event.target && !event.target.user" :to="event.target.path")  {{ event.target.title }}
               time(:datetime="event.createdAt") {{ time(event.createdAt) }}
@@ -279,7 +284,7 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 .text-link, .activity-footer button { font-size: .8rem; min-height: 2.75rem }
 .map-footnote { padding-block: .3rem }
 .map-tools :deep(.map-search input) { background: #151515; border-color: #444; border-radius: .8rem; font-size: 1rem; min-height: 2.8rem }
-.map-tools :deep(.popular-tag) { color: var(--text); background: #303030; border-color: transparent; border-radius: 2rem; min-height: 2.3rem; font-size: .78rem }
+.map-tools :deep(.popular-tag) { color: var(--text); background: #303030; border-color: transparent; border-radius:var(--control-radius); min-height: 2.3rem; font-size: .78rem }
 .map-tools :deep(.popular-tag.selected) { background: var(--accent-soft); border-color: var(--accent) }
 .map-tools :deep(.tag-count) { color: var(--accent); background: none }
 .challenge-preview { display: flex; gap: .9rem; align-items: center; padding: 1rem }
@@ -300,7 +305,7 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 .time-ring small { font-size: .62rem; color: var(--muted) }
 .activity-copy { color: var(--text); font-size: .85rem }
 .activity-copy a { color: #ffad7b }
-.event-preview .button { background: var(--accent); color: #18100b; font-size: .88rem; border-radius: .9rem; min-height: 3rem }
+.event-preview .button { background: var(--accent); color: #18100b; font-size: .88rem; border-radius:var(--control-radius); min-height: 3rem }
 .aside-note p { color: var(--text); font: 800 1.1rem Manrope,sans-serif }
 .aside-note > svg { color: var(--accent) }
 @media (max-width: 40rem) {

@@ -40,7 +40,7 @@ async function toggle() {
 
 <style scoped>
 .entity-like{position:relative;display:inline-flex;align-items:center;flex-wrap:wrap;gap:.5rem}
-.like-button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:2.75rem;min-width:3.75rem;padding:0 .7rem;border:1px solid var(--border);border-radius:.6rem;background:var(--surface);color:inherit;font:inherit;font-size:.82rem;cursor:pointer}
+.like-button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:2.75rem;min-width:3.75rem;padding:0 .7rem;border:1px solid var(--border);border-radius:var(--control-radius);background:var(--surface);color:inherit;font:inherit;font-size:.82rem;cursor:pointer}
 .like-button:hover,.like-button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 .like-button:disabled{cursor:wait}.entity-like small{color:#f2a19b;font-size:.75rem}
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButtons from '@/components/ui/SortButtons.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NInput, NSelect, NSkeleton } from 'naive-ui';
@@ -61,7 +62,7 @@ function clearFilters() { filters.q=''; filters.tag=''; filters.status=''; filte
       | {{ resource === 'books' ? 'Добавить книгу' : 'Предложить идею' }}
     .collection-tools(v-else-if="resource === 'users'")
       .collection-count {{ pagination.total }} в сообществе
-      NSelect.list-select(v-model:value="filters.sort" :options="sortOptions" aria-label="Сортировка")
+      SortButtons(v-model:value="filters.sort" :options="sortOptions" aria-label="Сортировка")
     .collection-count(v-else) {{ pagination.total }} в сообществе
   p.book-added(v-if="addedBook && resource === 'books'" role="status")
     span Книга добавлена.
@@ -71,7 +72,7 @@ function clearFilters() { filters.q=''; filters.tag=''; filters.status=''; filte
     NInput.list-search(v-model:value="filters.q" clearable placeholder="Поиск от 3 символов…" aria-label="Поиск")
       template(#prefix)
         Icon(name="magnifying-glass")
-    NSelect.list-select(v-model:value="filters.sort" :options="sortOptions" aria-label="Сортировка")
+    SortButtons(v-model:value="filters.sort" :options="sortOptions" aria-label="Сортировка")
     NSelect.list-select(v-if="['events','teams','challenges','feedback'].includes(resource)" v-model:value="filters.status" :options="statuses" aria-label="Статус")
     NSelect.list-select(v-if="resource === 'events'" v-model:value="filters.category" :options="[{label:'Любой формат',value:''},{label:'Оффлайн',value:'offline'},{label:'Онлайн',value:'online'}]" aria-label="Формат")
     NSelect.list-select(v-if="resource === 'rules'" v-model:value="filters.category" :options="[{label:'Все правила',value:''},{label:'Основные',value:'general'},{label:'Оффлайн',value:'offline'},{label:'Онлайн',value:'online'},{label:'Рекомендации',value:'recommendations'}]" aria-label="Категория правил")
@@ -107,7 +108,7 @@ function clearFilters() { filters.q=''; filters.tag=''; filters.status=''; filte
 .collection-tools{display:flex;align-items:center;flex-wrap:wrap;gap:.7rem}
 .member-tag-filter{margin-bottom:1.4rem;max-width:100%}
 .active-location{display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .65rem;background:#34271d;border:1px solid #63442b;border-radius:.5rem;color:#dfa371;font-size:.75rem;margin-bottom:1rem}.active-location>button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:.2rem;display:flex}
-.feature-page{width:100%;max-width:88rem;margin:0 auto}.list-page-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.8rem}.collection-count{flex-shrink:0;font-size:.75rem;color:#8f8c88;padding:.4rem .7rem;border:1px solid #32302d;border-radius:2rem}.list-toolbar{display:flex;flex-wrap:wrap;gap:.7rem;margin-bottom:1rem}.list-search{min-width:15rem;flex:1}.list-select{width:11.5rem}.filter-tags{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.5rem;margin-bottom:1.4rem;scrollbar-width:thin}.filter-tag{font:inherit;font-size:.72rem;white-space:nowrap;background:#1b1b1c;border:1px solid #333033;border-radius:2rem;padding:.6rem .8rem;color:#aaa6a3;cursor:pointer;transition:all .15s}.filter-tag:hover{border-color:#96613b;color:#ffe1c9}.filter-tag.selected{background:#3b291d;color:#ff9b53;border-color:#764421}.resource-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.list-pagination{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:2rem 0;font-size:.72rem;color:#88817b}.list-error{padding:2rem;background:#2b1818;border:1px solid #763f38;border-radius:1rem;color:#e6aca2}.list-empty{text-align:center;padding:3rem 1rem;border:1px dashed #3e3935;border-radius:1rem}.list-empty :deep(.n-button){margin-top:1rem}@media(max-width:70rem){.resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:42rem){.resource-grid{grid-template-columns:minmax(0,1fr)}.list-page-heading{align-items:flex-start;flex-direction:column;margin-bottom:1.2rem}.list-toolbar{gap:.5rem}.list-search{flex-basis:100%}.list-select{flex:1;min-width:8.5rem}.list-pagination{flex-direction:column;align-items:center}.collection-count{display:none}.filter-tags{margin-bottom:1rem}.filter-tag{padding:.7rem .8rem}}
+.feature-page{width:100%;max-width:88rem;margin:0 auto}.list-page-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.8rem}.collection-count{flex-shrink:0;font-size:.75rem;color:#8f8c88;padding:.4rem .7rem;border:1px solid #32302d;border-radius:2rem}.list-toolbar{display:flex;flex-wrap:wrap;gap:.7rem;margin-bottom:1rem}.list-search{min-width:15rem;flex:1}.list-select{width:11.5rem}.filter-tags{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.5rem;margin-bottom:1.4rem;scrollbar-width:thin}.filter-tag{font:inherit;font-size:.72rem;white-space:nowrap;background:#1b1b1c;border:1px solid #333033;border-radius:var(--control-radius);padding:.6rem .8rem;color:#aaa6a3;cursor:pointer;transition:all .15s}.filter-tag:hover{border-color:#96613b;color:#ffe1c9}.filter-tag.selected{background:#3b291d;color:#ff9b53;border-color:#764421}.resource-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.list-pagination{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:2rem 0;font-size:.72rem;color:#88817b}.list-error{padding:2rem;background:#2b1818;border:1px solid #763f38;border-radius:1rem;color:#e6aca2}.list-empty{text-align:center;padding:3rem 1rem;border:1px dashed #3e3935;border-radius:1rem}.list-empty :deep(.n-button){margin-top:1rem}@media(max-width:70rem){.resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:42rem){.resource-grid{grid-template-columns:minmax(0,1fr)}.list-page-heading{align-items:flex-start;flex-direction:column;margin-bottom:1.2rem}.list-toolbar{gap:.5rem}.list-search{flex-basis:100%}.list-select{flex:1;min-width:8.5rem}.list-pagination{flex-direction:column;align-items:center}.collection-count{display:none}.filter-tags{margin-bottom:1rem}.filter-tag{padding:.7rem .8rem}}
 .list-page-heading :deep(.page-header) { margin: 0 }
 .list-page-heading, .list-toolbar { min-width: 0 }
 .filter-tag { min-height: 2.75rem; background: var(--surface); color: var(--muted) }

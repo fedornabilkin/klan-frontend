@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import SortButtons from '@/components/ui/SortButtons.vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NAlert, NButton, NInput, NSelect, NSkeleton } from 'naive-ui';
+import { NAlert, NButton, NInput, NSkeleton } from 'naive-ui';
 import type { CatalogKind } from '@shared/catalog';
 import type { ListMeta, User } from '@shared/contracts';
 import type { CatalogEntryModel } from '@/domain/catalog';
@@ -55,7 +56,7 @@ function updateQuery(changes: Record<string, string | undefined>): void {
 function changeCatalog(value: CatalogTab): void {
   void router.push({ query: { catalog: value === 'tags' ? undefined : value } });
 }
-function changeSort(value: CatalogSort): void { applyFilters({ sort: value === 'name' ? undefined : value, page: undefined }); }
+function changeSort(value: string): void { applyFilters({ sort: value === 'name' ? undefined : value, page: undefined }); }
 function changePage(value: number): void { updateQuery({ page: value === 1 ? undefined : String(value) }); }
 function edit(entry: CatalogEntryModel | null): void { selected.value = entry; editorOpen.value = true; }
 function remove(entry: CatalogEntryModel): void { if (entry.canDelete) { selected.value = entry; deleteOpen.value = true; } }
@@ -128,7 +129,7 @@ onBeforeUnmount(() => { disposed = true; controller?.abort(); if (realtimeTimer)
         NInput(v-model:value="search" placeholder="Поиск по названию (от 3 символов)" aria-label="Поиск в справочнике" clearable :maxlength="200")
           template(#prefix)
             Icon(name="search")
-        NSelect.catalog-sort(:value="sort" :options="sortOptions" aria-label="Сортировка справочника" @update:value="changeSort")
+        SortButtons(:value="sort" :options="sortOptions" aria-label="Сортировка справочника" @update:value="changeSort")
         NButton(type="primary" @click="edit(null)")
           template(#icon)
             Icon(name="plus")

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButtons from '@/components/ui/SortButtons.vue';
 import { computed } from 'vue';
 import { NAlert, NButton, NInput, NSelect, NSkeleton } from 'naive-ui';
 import { useAnalytics } from '@/composables/useAnalytics';
@@ -199,7 +200,7 @@ const activityOptions = [
         template(#prefix)
           Icon(name="search")
       NSelect(:value="activity" :options="activityOptions" aria-label="Фильтр активности участников" @update:value="analytics.setActivity")
-      NSelect(:value="sort" :options="sortOptions" aria-label="Сортировка аналитики участников" @update:value="analytics.setSort")
+      SortButtons(:value="sort" :options="sortOptions" aria-label="Сортировка аналитики участников" @update:value="analytics.setSort")
     NAlert(v-if="membersError" type="error" :title="membersError")
       NButton(size="small" @click="analytics.loadMembers") Повторить
     template(v-else-if="membersLoading")
