@@ -37,14 +37,22 @@ const activityLoading = ref(false)
 let mapController: AbortController | undefined
 let unsubscribe: (() => void) | undefined
 let disposed = false
+const plurals = new Intl.PluralRules('ru')
+function quantity(count: number, one: string, few: string, many: string) {
+  const form = plurals.select(count)
+  return count + ' ' + (form === 'one' ? one : form === 'few' ? few : many)
+}
+function participants(count: number) {
+  return quantity(count, 'участник', 'участника', 'участников')
+}
 const matchingCount = computed(() => points.value.reduce((sum, point) => sum + point.count, 0))
+const today = new Intl.DateTimeFormat('ru', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 const metrics = computed(() => [
-  { label: 'Участников в Клане', value: dashboard.value?.stats.users ?? '—', sub: 'Один круг. Общие ценности.', icon: 'users' },
-  { label: 'Городов на карте', value: dashboard.value?.stats.cities ?? '—', sub: 'Своих найдёшь везде', icon: 'location-dot' },
-  { label: 'Мероприятий в месяце', value: dashboard.value?.stats.events ?? '—', sub: 'Поводы встретиться', icon: 'calendar-days' },
-  { label: 'Активных команд', value: dashboard.value?.stats.teams ?? '—', sub: 'Вместе можно больше', icon: 'shield-halved' },
+  { label: 'Участники', value: dashboard.value?.stats.users },
+  { label: 'Города', value: dashboard.value?.stats.cities },
+  { label: 'Встречи', value: dashboard.value?.stats.events },
+  { label: 'Команды', value: dashboard.value?.stats.teams },
 ])
-const month = new Intl.DateTimeFormat('ru', {month:'long', year:'numeric'}).format(new Date()).replace(' г.','')
 const nextEvent = computed(() => dashboard.value?.events[0])
 const ownTeam = computed(() => auth.user?.activeTeams[0])
 const ranking = computed(() => dashboard.value?.teamRanking)
@@ -112,28 +120,24 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 .dashboard
   .dashboard-intro
     div
-      h1 Что нового в Клане
-      p.lead Ближайшие встречи, текущий челлендж и результаты команд.
+      p.today {{ today }}
+      h1 Клан сегодня
+        span .
   p.inline-error(v-if="dashboardError") {{ dashboardError }}
     button.button.small(@click="loadDashboard") Повторить
-  .metric-grid
-    .metric-card.panel(v-for="metric in metrics" :key="metric.label")
-      .metric-icon
-        Icon(:name="metric.icon")
-      .metric-content
-        strong.metric-number {{ metric.value }}
-        span.metric-label {{ metric.label }}
-        span.metric-sub {{ metric.sub }}
+  .summary-strip
+    div(v-for="metric in metrics" :key="metric.label")
+      strong {{ metric.value ?? '—' }}
+      span {{ metric.label }}
   .dashboard-grid
     .dashboard-primary
       section.panel.map-panel
         .panel-heading
           div
             h2 Кто из Клана рядом?
-            p Едешь в другой город? Посмотри, кто из наших там живёт.
-          span.map-badge НА СВЯЗИ
+
         .map-tools
-          CommunityTagFilter.map-tag-filter(v-model="selectedTags" v-model:query="q" :tags="rankedTags" :loading="tagsLoading" :error="tagsError" @retry="refreshTags")
+          CommunityTagFilter.map-tag-filter(placeholder="Поиск от 3 букв" v-model="selectedTags" v-model:query="q" :tags="rankedTags" :loading="tagsLoading" :error="tagsError" @retry="refreshTags")
         p.inline-error(v-if="geographyError") {{ geographyError }}
           button.button.small(@click="loadMap") Повторить
         ErrorBoundary
@@ -141,35 +145,31 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
         .map-footnote
           span
             i.legend-dot
-            | {{ matchingCount }} участников · {{ points.length }} городов
+            | {{ participants(matchingCount) }} · {{ quantity(points.length, 'город', 'города', 'городов') }}
           RouterLink.text-link(:to="{path:'/users',query:{q:q || undefined,tag:formatTagFilter(selectedTags) || undefined}}") К списку
             Icon(name="arrow-right")
       section.panel
         .panel-heading
           div
-            h2 Вызов принят
-            p Маленькие действия. Большие перемены.
-          RouterLink.text-link(to="/challenges") Все челленджи
+            h2 Челленджи
+          RouterLink.text-link(to="/challenges") Все
             Icon(name="arrow-right")
         p.empty-message(v-if="dashboard && !dashboard.challenges.length") В этом месяце пока нет челленджей.
-        RouterLink.challenge-preview(v-for="challenge in dashboard?.challenges.slice(0,2)" :key="challenge.id" :to="'/challenges/' + (challenge.publicId ?? challenge.id)" style="display:block")
-          .challenge-top
-            div
-              h3 {{ challenge.title }}
-              .challenge-type
-                Icon(name="fire")
-                | {{ challenge.participantCount ?? challenge.participants.length }} участников · {{ challenge.goal?.target }} {{ challenge.goal?.unit }} на человека
-            Icon(name="arrow-up-right-from-square")
-          .challenge-progress(role="progressbar" :aria-valuenow="Math.round(progress(challenge.schedule?.start,challenge.schedule?.end))" aria-valuemin="0" aria-valuemax="100" aria-label="Время челленджа")
-            span(:style="{width: progress(challenge.schedule?.start,challenge.schedule?.end) + '%'}")
-          .challenge-bottom
-            span {{ date(challenge.schedule?.start) }} — {{ date(challenge.schedule?.end) }}
-            span {{ challenge.goal?.unit || 'Действуй каждый день' }}
+        RouterLink.challenge-preview(v-for="challenge in dashboard?.challenges.slice(0,2)" :key="challenge.id" :to="'/challenges/' + (challenge.publicId ?? challenge.id)")
+          .time-ring(v-if="challenge.schedule?.start && challenge.schedule.end" :style="{'--elapsed': progress(challenge.schedule.start,challenge.schedule.end) + '%'}" title="Прошло времени")
+            span {{ Math.round(progress(challenge.schedule.start,challenge.schedule.end)) }}%
+            small срока
+          .challenge-copy
+            h3 {{ challenge.title }}
+            p(v-if="challenge.schedule?.start") {{ date(challenge.schedule.start) }} — {{ date(challenge.schedule.end) }}
+            p {{ participants(challenge.participantCount ?? challenge.participants.length) }}
+            p(v-if="challenge.goal") {{ challenge.goal.target }} {{ challenge.goal.unit }} на человека
+          Icon(name="chevron-right")
       section.panel
         .panel-heading
           div
             h2 Команды Клана
-          RouterLink.text-link(to="/teams") Все команды
+          RouterLink.text-link(to="/teams") Все
             Icon(name="arrow-right")
         .dashboard-teams
           RouterLink.own-team(v-if="ownTeam" :to="'/teams/' + (ownTeam.publicId ?? ownTeam.id)")
@@ -198,11 +198,9 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
       section.panel
         .panel-heading
           h2 Ближайшая встреча
-          span.month-label {{ month.split(' ')[0] }}
+          RouterLink.text-link(to="/events") Все
+            Icon(name="arrow-right")
         .event-preview(v-if="nextEvent")
-          RouterLink.event-illustration(:to="'/events/' + (nextEvent.publicId ?? nextEvent.id)" tabindex="-1" aria-hidden="true")
-            i.sun
-            span {{ nextEvent.category === 'online' ? 'ОНЛАЙН' : 'ВЫХОД ИЗ ЗОНЫ КОМФОРТА' }}
           .event-meta
             span
               Icon(name="calendar-days")
@@ -221,7 +219,7 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
       section.panel
         .panel-heading
           h2 Пульс сообщества
-          span.map-badge LIVE
+
         p.inline-error(v-if="activityError") {{ activityError }}
           button.button.small(@click="loadActivity()") Повторить
         .activity-list(aria-label="Последние события" aria-live="polite")
@@ -244,7 +242,7 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 
 <style scoped>
 .map-panel .panel-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
-.map-panel .map-badge{justify-self:end;align-self:start}
+
 .map-tag-filter{margin:0 0 1rem}
 .dashboard-teams{padding:0 1.2rem 1.2rem;display:grid;gap:.85rem}
 .own-team,.leader-card{border:1px solid var(--border);border-radius:.55rem;min-width:0;overflow-wrap:anywhere}
@@ -264,4 +262,68 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 .team-leaders li:first-child .leader-place{color:var(--accent)}
 .dashboard-teams .empty-message{margin:0;padding:0}
 .aside-note{padding:1.3rem .8rem;color:#7d886e}.aside-note>svg{color:#695238;font-size:1.3rem}.aside-note p{font-family:'Oswald',sans-serif;color:#b8bda9;font-size:1.25rem;margin:.6rem 0 .4rem}.aside-note span{font-size:.67rem;line-height:1.8}.challenge-preview>svg{font-size:.7rem}.inline-error .button{margin-left:.8rem}
+
+.today {
+  font-weight: 800;
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--accent);
+  margin-bottom: .35rem;
+}
+.dashboard-intro { margin-bottom: 1.2rem }
+.dashboard-intro h1 { font-size: clamp(2rem, 6vw, 2.8rem); letter-spacing: -.05em }
+.dashboard-intro h1 span, .text-link, .activity-footer button { color: var(--accent) }
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--surface);
+  padding: 1.05rem 0;
+  border-radius: var(--radius);
+  margin-bottom: 1.25rem;
+}
+.summary-strip div { text-align: center }
+.summary-strip div + div { border-left: 1px solid #3b3937 }
+.summary-strip strong { display: block; font-size: clamp(1.35rem, 5vw, 2rem); line-height: 1.2 }
+.summary-strip span { font-size: clamp(.63rem, 2.8vw, .85rem); color: var(--muted) }
+.panel { border: 0 }
+.panel-heading { padding: 1rem; flex-wrap: wrap; gap: .4rem }
+.panel-heading h2 { font-size: 1.2rem; letter-spacing: -.035em }
+.map-tools, .map-footnote, .dashboard-teams, .event-preview, .activity-list { padding-inline: 1rem }
+.map-footnote, .event-meta, .challenge-copy p, .activity-copy time, .aside-note { color: var(--muted); font-size: .78rem }
+.map-footnote { flex-wrap: wrap }
+.text-link, .activity-footer button { font-size: .8rem; min-height: 2.75rem }
+.map-footnote { padding-block: .3rem }
+.map-tools :deep(.map-search input) { background: #151515; border-color: #444; border-radius: .8rem; font-size: 1rem; min-height: 2.8rem }
+.map-tools :deep(.popular-tag) { color: var(--text); background: #303030; border-color: transparent; border-radius: 2rem; min-height: 2.3rem; font-size: .78rem }
+.map-tools :deep(.popular-tag.selected) { background: var(--accent-soft); border-color: var(--accent) }
+.map-tools :deep(.tag-count) { color: var(--accent); background: none }
+.challenge-preview { display: flex; gap: .9rem; align-items: center; padding: 1rem }
+.challenge-preview h3 { font-size: 1rem }
+.challenge-preview > svg { margin-left: auto; color: var(--accent) }
+.challenge-copy { overflow-wrap: anywhere }
+.time-ring {
+  flex: none;
+  width: 4.6rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-weight: 800;
+  background: radial-gradient(closest-side,var(--surface) 83%,transparent 86%),conic-gradient(var(--accent) var(--elapsed), #423c39 0);
+}
+.time-ring small { font-size: .62rem; color: var(--muted) }
+.activity-copy { color: var(--text); font-size: .85rem }
+.activity-copy a { color: #ffad7b }
+.event-preview .button { background: var(--accent); color: #18100b; font-size: .88rem; border-radius: .9rem; min-height: 3rem }
+.aside-note p { color: var(--text); font: 800 1.1rem Manrope,sans-serif }
+.aside-note > svg { color: var(--accent) }
+@media (max-width: 40rem) {
+  .map-tools :deep(.tag-filter-controls), .team-leaders { grid-template-columns: minmax(0,1fr) }
+  .map-tools :deep(.popular-tag) { min-height: 2.75rem }
+  .activity-list { overflow: visible; max-height: none }
+  .dashboard-grid, .dashboard-primary, .dashboard-aside { gap: 1rem }
+  .panel-heading { padding-block: .8rem }
+}
 </style>

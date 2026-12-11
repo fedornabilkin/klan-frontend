@@ -6,6 +6,7 @@ import type { RankedTag } from '@/domain/tagPopularity';
 
 const props = defineProps<{
   tags: RankedTag[];
+  placeholder?: string;
   loading?: boolean;
   error?: string;
 }>();
@@ -23,7 +24,7 @@ function toggle(name: string) {
     <div class="tag-filter-controls">
       <div class="map-search">
         <Icon name="magnifying-glass" />
-        <input v-model="query" placeholder="Найти участника (от 3 символов)" aria-label="Поиск участников по имени, городу или интересам" />
+        <input v-model="query" :placeholder="placeholder ?? 'Найти участника (от 3 символов)'" aria-label="Поиск участников по имени, городу или интересам" />
         <button v-if="query" type="button" class="icon-button" aria-label="Очистить поиск" @click="query = ''"><Icon name="xmark" /></button>
       </div>
       <CommunityTagSelect v-model="selected" :tags="tags" :loading="loading" />

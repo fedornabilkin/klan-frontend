@@ -54,7 +54,7 @@ async function logout() {
 </script>
 
 <template lang="pug">
-.app-shell
+.app-shell(:class="{ 'home-shell': route.name === 'dashboard' }")
   button.mobile-backdrop(v-if="menuOpen" aria-label="Закрыть меню" @click="menuOpen = false")
   aside.sidebar(:class="{ 'is-open': menuOpen }")
     RouterLink.brand(to="/" @click="menuOpen = false" aria-label="Клан — главная")
@@ -87,6 +87,7 @@ async function logout() {
       .topbar-start
         button.icon-button.mobile-menu(aria-label="Открыть меню" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen")
           Icon(name="bars")
+        span.mobile-brand(v-if="route.name === 'dashboard'") КЛАН
         nav.breadcrumbs(aria-label="Хлебные крошки")
           RouterLink(to="/") Главная
           Icon(name="chevron-right")
@@ -118,6 +119,22 @@ async function logout() {
     footer.app-footer
       span KLAN / СИЛА В ЛЮДЯХ
       RouterLink(to="/feedback") Сделаем сообщество лучше
+    nav.home-nav(v-if="route.name === 'dashboard'" aria-label="Быстрый доступ")
+      RouterLink(to="/")
+        Icon(name="compass")
+        | Главная
+      RouterLink(to="/challenges")
+        Icon(name="fire")
+        | Вызовы
+      RouterLink(to="/checklist")
+        Icon(name="check-circle")
+        | Чек-лист
+      RouterLink(to="/users")
+        Icon(name="users")
+        | Люди
+      button(type="button" :aria-expanded="menuOpen" @click="menuOpen = true")
+        Icon(name="bars")
+        | Ещё
 </template>
 
 <style scoped>
@@ -130,5 +147,52 @@ async function logout() {
   .topbar-start{display:contents}.mobile-menu{grid-area:1/1}.topbar-actions{grid-area:1/2}
   .breadcrumbs{display:flex;grid-column:1/-1;grid-row:2;padding:.2rem .15rem;gap:.45rem}
   .breadcrumbs>a{flex-shrink:0}.breadcrumbs>[aria-current]{flex-shrink:1}
+}
+
+.home-shell {
+  --bg: #141414;
+  --surface: #202020;
+  --surface-raised: #2a2928;
+  --border: #343332;
+  --text: #faf8f6;
+  --accent: #ff792f;
+  --muted: #b6b3b0;
+  --radius: 1.25rem;
+  color: var(--text);
+  background: var(--bg);
+}
+.home-shell .topbar, .home-shell .sidebar { background: #161616 }
+.mobile-brand, .home-nav { display: none }
+@media (max-width: 40rem) {
+  .home-shell .account-profile :deep(.user-avatar-copy),
+  .home-shell .breadcrumbs, .home-shell .mobile-menu { display: none }
+  .home-shell .topbar { min-height: 3.8rem; padding-inline: 1rem; border: 0 }
+  .mobile-brand { display: block; font: 700 1.55rem Oswald, sans-serif; letter-spacing: .04em }
+  .home-shell .main-content { padding-top: .75rem }
+  .home-shell .workspace { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)) }
+  .home-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5,1fr);
+    padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: #161616;
+  }
+  .home-nav a, .home-nav button {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: .3rem;
+    min-height: 3.25rem;
+    color: var(--muted);
+    font-size: .68rem;
+    font-weight: 700;
+    background: none;
+    border: 0;
+  }
+  .home-nav svg { font-size: 1.15rem }
+  .home-nav a[aria-current], .home-nav button:hover { color: var(--accent) }
 }
 </style>
