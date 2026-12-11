@@ -1,0 +1,92 @@
+* { box-sizing:border-box }
+:root { --orange:#ff782f; --muted:#aaa8a5; --line:#2c2b29; color:#f7f5f2; background:#262524; font:600 14px Manrope,sans-serif }
+body,h1,h2,p { margin:0 }
+main { display:grid; grid-template-columns:repeat(3,minmax(0,390px)); gap:28px; justify-content:center; padding:24px 28px 36px }
+section { border-radius:28px; overflow:hidden; background:#101010; display:flex; flex-direction:column; min-height:866px; box-shadow:0 0 0 1px #ffffff18 }
+h2 { font-size:17px; margin:0 0 17px 6px }
+header,.heading,.primary,.outline,.progress,.task,.post,.event,.panel,.greeting,.label,.streak,footer,.people,.week,.switch { display:flex; align-items:center }
+header { height:68px; gap:20px; padding:0 21px }
+header img { width:92px; margin-right:auto; filter:grayscale(1) contrast(1.3); mix-blend-mode:screen }
+svg.svg-inline--fa { width:1em; height:1em; flex-shrink:0 }
+header svg { font-size:18px }
+.avatar,.task i,.date,.portrait,.circle,.week div,.post>svg { display:grid; place-content:center; text-align:center }
+.avatar { width:34px; height:34px; border-radius:50%; background:#42291b; color:#ffac75; font-size:12px }
+.body { padding:0 20px 20px }
+.label { color:var(--orange); font-size:11px; font-weight:800; letter-spacing:1.55px; text-transform:uppercase; gap:6px }
+.hero { background:linear-gradient(0deg,#101010 1%,#101010dc 26%,#10101009 80%),url('./sport-0.webp') center top / auto 84% no-repeat; padding:114px 20px 0 }
+.hero h1 { font:600 48px/1.04 Oswald; text-transform:uppercase; margin:8px 0 16px }
+.progress,.primary,.heading,.week,.people,footer,.greeting { justify-content:space-between }
+.progress { font-size:13px }
+.progress span,small,p,.task span { color:var(--muted) }
+.bar { height:4px; background:#464442; border-radius:3px; margin:9px 0 18px }
+.bar div { height:100%; width:36%; background:var(--orange) }
+.primary { padding:0 17px; height:48px; color:#180e09; font-weight:800; background:var(--orange); border-radius:12px }
+.primary svg { font-size:18px }
+.heading { font-size:19px; font-weight:800; letter-spacing:-.6px; margin:22px 0 10px }
+.heading span,.heading>svg { color:var(--orange); font-size:13px; letter-spacing:0 }
+.task { gap:13px; height:45px }
+.task+.task,.post+.post { border-top:1px solid var(--line) }
+.task i { width:21px; height:21px; background:var(--orange); color:black; border-radius:6px; font-size:12px }
+.task:last-child i { background:none; border:1.5px solid #777 }
+.task span { margin-left:auto; font-size:13px }
+.event { gap:14px; padding:11px 14px; border-radius:14px; background:#202020 }
+.event svg { margin-left:auto }
+.date { border-right:1px solid #424242; padding-right:14px; color:var(--orange); font-size:11px }
+.date b { font-size:20px; line-height:1 }
+p { font-size:12px; margin-top:4px }
+footer { margin-top:auto; padding:14px 20px 18px; border-top:1px solid var(--line); color:#aaa; font-size:10px }
+footer div { display:grid; justify-items:center; gap:6px; min-width:44px }
+footer svg { font-size:18px }
+footer div:first-child,.personal h1 span,.streak { color:var(--orange) }
+.personal section { background:#151515 }
+.personal .label { margin-top:12px }
+.personal h1,.community h1 { font-size:37px; font-weight:800; letter-spacing:-1.7px }
+.week { margin:16px 0 20px }
+.week div { width:12%; height:58px; border-radius:18px; font-size:11px; color:#aaa; gap:4px }
+.week b { font-size:15px; color:white }
+.week div:nth-child(5),.week div:nth-child(5) b { color:#151515; background:var(--orange) }
+.panel { padding:18px; gap:22px; background:#232323; border-radius:20px; margin-bottom:12px }
+.circle { width:110px; height:110px; border-radius:50%; background:radial-gradient(closest-side,#232323 83%,transparent 85%),conic-gradient(var(--orange) 66.67%,#403a37 0) }
+.circle b { font-size:30px; line-height:1.12 }
+.circle span { color:#bbb; font-size:19px }
+.summary strong { font-size:17px }
+.streak { gap:5px; font-size:12px; margin-top:15px }
+.personal .task i { border-radius:50% }
+.strength { padding:14px 17px 18px; border-radius:16px; background:linear-gradient(90deg,#090909ee,transparent),url('./sport-1.webp') center/cover }
+.strength strong { display:block; font-size:23px; margin:5px 0 23px }
+.outline { font-size:12px; gap:10px; padding:9px 12px; border-radius:22px; width:max-content; background:#ffffff19; border:1px solid #ffffff63 }
+.community h1 { font-size:30px }
+.greeting { margin:9px 0 18px }
+.greeting small::before { content:''; display:inline-block; background:var(--orange); width:6px; height:6px; border-radius:50%; margin-right:6px }
+.people { text-align:center; font-size:11px; margin-bottom:24px }
+.portrait { width:52px; height:52px; margin-bottom:6px; border-radius:50%; background:url('./sport-2.webp') 21% 19%/380px auto }
+.people>div:nth-child(2) .portrait { background-position:39% 20% }
+.people>div:nth-child(3) .portrait { background-position:63% 31% }
+.people>div:nth-child(4) .portrait { background-image:url('./sport-1.webp'); background-position:67% 0 }
+.people>div:last-child .portrait { background:#282828; color:var(--orange); font-size:20px }
+.hike { overflow:hidden; border-radius:19px; background:#222120 }
+.picture { background:url('./sport-2.webp') 28% center/cover; height:165px; display:flex; align-items:end; padding:12px 16px }
+.tag { background:#111e; padding:6px 11px; border-radius:18px; font-size:12px }
+.invitation { padding:13px 16px 16px }
+.invitation strong { font-size:21px }
+.invitation p svg { margin-right:6px }
+.invitation .primary { margin-top:17px; border-radius:26px }
+.post { gap:12px; padding:12px 0; font-size:13px }
+.post>svg.svg-inline--fa { background:#34251d; color:#ff914e; padding:11px; width:39px; height:39px; border-radius:50% }
+.switch { display:none }
+@media(max-width:1099px) {
+  main { display:block; max-width:430px; margin:auto; padding:0 }
+  article:not(.selected),h2 { display:none }
+  .switch { display:flex; padding:8px; max-width:430px; margin:auto; position:sticky; top:0; z-index:1; background:#262524 }
+  button { flex:1; font:inherit; border:0; padding:10px; background:none; color:white; border-radius:10px }
+  button[aria-pressed=true] { color:#171717; background:var(--orange) }
+  section { border-radius:0; min-height:calc(100dvh - 56px) }
+  footer { position:sticky; bottom:0; background:#101010 }
+}
+@media(max-width:360px) {
+  .panel { padding:12px; gap:12px }
+  .circle { width:90px; height:90px }
+  .body { padding-inline:14px }
+  .greeting h1 { font-size:26px }
+  .portrait { width:46px; height:46px }
+}
