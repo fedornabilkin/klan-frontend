@@ -46,6 +46,7 @@ const isOwn=computed(()=>resource.value==='users'&&record.value?.id===auth.user?
 const participant=computed(()=>resource.value==='users'?undefined:entity.value?.participants.find(p=>p.user.id===auth.user?.id));
 const canEdit=computed(()=>auth.can('content.manage')||(resource.value==='feedback'&&entity.value?.author?.id===auth.user?.id));
 const hasRead=computed(()=>entity.value?.readers?.some(u=>u.id===auth.user?.id)||false);
+const readAction = computed(() => hasRead.value ? 'Снять отметку' : 'Прочитал');
 const ended=computed(()=>entity.value?.status==='archived'||entity.value?.status==='completed'||(entity.value?.schedule?new Date(entity.value.schedule.end).getTime()<Date.now():false));
 const eventFull = computed(() => resource.value === 'events' && entity.value?.capacity != null && entity.value.participants.length >= entity.value.capacity);
 const resultPeriod = useChallengeResultPeriod(() => resource.value === 'challenges' ? entity.value : undefined);
@@ -196,7 +197,7 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
           template(v-if="entity.likes" #leading)
             EntityLikeButton(:entity="entity" :summary="entity.likes")
           .details-heading
-            span.profile-eyebrow {{ [resourceMeta[resource].singular, categoryLabels[entity.category] || entity.category].filter(Boolean).join(' · ') }}
+            span.profile-eyebrow {{ resource === 'books' ? resourceMeta.books.singular : [resourceMeta[resource].singular, categoryLabels[entity.category] || entity.category].filter(Boolean).join(' · ') }}
             span.challenge-participation(v-if="['teams', 'events'].includes(resource) && participant")
               Icon(name="circle-check")
               | Вы участвуете
@@ -309,14 +310,14 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
             b {{ result.value }}
         section.detail-panel(v-if="resource === 'books'")
           h2 Книга объединяет
-          button.readers-button(type="button" @click="showReaders = true")
-            Icon(name="book-open")
-            strong {{ entity.readers?.length || 0 }}
-            span уже прочитали
-          NButton(type="primary" block :loading="busy" @click="toggleRead")
-            template(#icon)
-              Icon(:name="hasRead ? 'check' : 'plus'")
-            | {{ hasRead ? 'Прочитано · убрать отметку' : 'Я прочитал эту книгу' }}
+          .book-actions
+            button.readers-button(type="button" @click="showReaders = true")
+              Icon(name="book-open")
+              strong {{ entity.readers?.length || 0 }}
+              span уже прочитали
+            NButton.read-toggle(:type="hasRead ? 'primary' : 'default'" :aria-label="readAction" :data-tooltip="readAction" :aria-pressed="hasRead" :loading="busy" @click="toggleRead")
+              template(#icon)
+                Icon(:name="hasRead ? 'minus' : 'check'")
         section.detail-panel.detail-note
           Icon(name="shield-halved")
           p Только для участников KLAN. Берегите доверие и личную информацию друг друга.
@@ -349,5 +350,8 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
 .profile-title{min-width:0;width:100%}.profile-eyebrow{flex-wrap:wrap}.profile-id{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 .detail-page{max-width:78rem;margin:0 auto}.detail-error,.action-error{padding:1.4rem;border:1px solid #753c33;background:#291a17;border-radius:.8rem;color:#e2a89b}.action-error{margin-bottom:1rem;font-size:.85rem}.profile-title h1{font-size:clamp(1.7rem,3.5vw,2.4rem);line-height:1.15;margin:.45rem 0 .6rem;letter-spacing:-.05em;color:#f2efeb}.profile-title p{display:flex;align-items:center;gap:.5rem;margin:0;color:var(--muted);font-size:.8rem}.profile-eyebrow{display:flex;align-items:center;gap:.5rem;font-size:.57rem;letter-spacing:.14em;color:#ae8d72}.admin-mark{border:1px solid #705035;border-radius:.2rem;padding:.15rem .3rem;color:#eaa16a}.detail-columns{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:1.2rem;align-items:start}.detail-main,.detail-side{display:flex;flex-direction:column;gap:1.2rem;min-width:0}.detail-panel{border:1px solid var(--border);border-radius: var(--radius);padding:1.5rem;background:var(--surface)}.detail-panel h2{font-size:1rem;font-weight:650;margin:0 0 1rem;letter-spacing:-.02em;display:flex;align-items:center;gap:.6rem}.detail-panel h2>:deep(svg){font-size:.9rem;color:#d88d52}.prose{white-space:pre-line;color:#b4aca6;line-height:1.9;font-size:.86rem;margin:0 0 1rem;overflow-wrap:anywhere}.prose:last-child{margin-bottom:0}.profile-tags,.interest-list{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.4rem}.profile-tags>*{font-size:.7rem;background:#36271d;border:1px solid #5c3c25;padding:.4rem .7rem;color:#e8a571;border-radius:var(--control-radius);text-decoration:none}.interest-list{margin-top:0}.interest-list>span{font-size:.78rem;border:1px solid #3e3831;padding:.55rem .75rem;border-radius:.5rem;color:#b8aaa0;background:#24211e}.fact-list{padding:0;margin:0;list-style:none;display:flex;flex-direction:column;gap:.85rem}.fact-list>li{display:flex;align-items:baseline;gap:.7rem;font-size:.84rem;color:#bcb1a8;line-height:1.6}.fact-list>li>:deep(svg){color:#dd9259;font-size:.75rem;flex-shrink:0}.profile-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:1.3rem}.profile-numbers>div{display:flex;flex-direction:column;gap:.25rem}.profile-numbers strong{font-size:1.55rem;color:#f5dbc7;font-weight:600}.profile-numbers span{font-size:.59rem;color:#96877b}.team-history{display:flex;align-items:center;gap:.6rem;text-decoration:none;color:#c4b7ac;font-size:.75rem;padding:.6rem 0}.team-history>span{flex:1}.team-history>:deep(svg){color:#cf8b57}.profile-import>:deep(svg){color:#e49960}.profile-import h3{font-size:.9rem;margin:.8rem 0 .5rem}.profile-import p,.detail-note p{font-size:.73rem;color:#958b83;line-height:1.7}.profile-import>a,.detail-note>a{font-size:.72rem;color:#d08b58;text-decoration:none}.entity-motto{margin:.5rem 0 0;color:#bc8c66;font-size:.9rem;font-style:italic}.info-row{display:flex;gap:.85rem;margin-bottom:1.4rem}.info-row>:deep(svg){color:#b98962;font-size:.95rem;margin-top:.2rem}.info-row>div{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:.25rem}.info-row small{font-size:.65rem;color:#8b7e74}.info-row strong{font-size:.8rem;font-weight:500;color:#d4c6ba;line-height:1.5}.info-row span{font-size:.7rem;color:#9b8a7b}.participation-notice{display:flex;gap:.5rem;align-items:center;padding:.7rem;border:1px solid #3e5944;background:#233328;color:#a8c6a9;border-radius:.5rem;font-size:.72rem;line-height:1.5;margin-bottom:1rem}.leave-button{margin-top:.4rem;font-size:.7rem}.join-hint,.closed-notice{font-size:.7rem;color:#94877b;line-height:1.7;margin:1rem 0 0}.closed-notice{padding:.7rem;text-align:center;border:1px solid #443b32;border-radius:.4rem}.participant-list{display:flex;flex-direction:column;gap:.8rem}.participant-row{border-top:1px solid #ffffff09;padding-top:.8rem}.participant-person{display:flex;align-items:center;gap:.7rem;text-decoration:none;color:#d1c7be}.participant-person strong{font-size:.8rem;font-weight:500;display:block}.participant-person small{font-size:.65rem;color:#8f8277;display:block;margin-top:.2rem}.participant-items{display:flex;flex-wrap:wrap;gap:.35rem;margin:.6rem 0 0 2.7rem}.participant-items>span{font-size:.65rem;color:#b8a18d;background:#29231f;padding:.25rem .45rem;border-radius:.3rem}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}.section-heading>h2{margin:0}.section-heading>span{color:#98897d;font-size:.7rem}.progress-caption{font-size:.7rem;color:#978578;margin-bottom:0}.personal-score{background:linear-gradient(140deg,#34251b,#211c18);border-color:#614026}.personal-score>span{display:block;font-size:.6rem;letter-spacing:.1em;color:#c88f64}.personal-score>strong{display:block;font-size:3rem;line-height:1.5;color:#ffb67e;letter-spacing:-.06em;font-weight:500}.personal-score>small{font-size:.7rem;color:#ba9171}.own-result{display:flex;justify-content:space-between;border-top:1px solid #ffffff0b;margin-top:.7rem;padding-top:.5rem;font-size:.7rem;color:#bda18b}.own-result>b{color:#e0b18a}.empty-inline{color:#8f8177;font-size:.8rem}.readers-button{display:flex;align-items:center;gap:.65rem;font:inherit;width:100%;color:#d3bcaa;background:#29211c;border:1px solid #44342a;border-radius:var(--control-radius);padding:.8rem;margin-bottom:1rem;cursor:pointer}.readers-button:hover{border-color:#98714f}.readers-button strong{font-size:1.35rem;color:#f5b888}.readers-button span{font-size:.72rem}.detail-note>:deep(svg){color:#8b715b}.detail-note p{margin:.7rem 0}.detail-panel .n-button{min-height:2.75rem}@media(max-width:58rem){.detail-columns{grid-template-columns:minmax(0,1fr) 16rem}.detail-panel{padding:1.15rem}}@media(max-width:45rem){.detail-columns{display:flex;flex-direction:column;align-items:stretch}.detail-main{display:contents}.detail-main>:first-child{order:-2}.detail-side{order:-1}.profile-title h1{font-size:1.6rem}.detail-note{display:none}.info-row{margin-bottom:1rem}.detail-side{gap:.8rem}.personal-score>strong{font-size:2.5rem}.detail-main,.detail-columns{gap:.8rem}}
 .attendance-comment{margin:.35rem 0;color:var(--text);font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.book-actions { display: flex; align-items: stretch; gap: .6rem }
+.book-actions .readers-button { flex: 1; min-width: 0; margin: 0; gap: .45rem; padding: .65rem }
+.book-actions .read-toggle { width: 3rem; height: auto; min-height: 3rem }
 </style>
 

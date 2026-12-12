@@ -18,20 +18,20 @@ const published = computed(() => {
 
 <template lang="pug">
 article.detail-card.detail-panel
-  header.detail-card-head
+  header.detail-card-head(:class="{ 'book-head': entity?.type === 'books' }")
     .detail-card-title(:class="{ 'with-leading': $slots.leading }")
       slot(name="leading")
       slot(name="title")
-        EntityTitle(v-if="entity?.status" :title="entity.title" :status="status ?? entity.status")
+        EntityTitle(v-if="entity?.status && entity.type !== 'books'" :title="entity.title" :status="status ?? entity.status")
         h1(v-else-if="entity") {{ entity.title }}
     .publication(v-if="entity && (published || entity.status || (showPublication && entity.author))")
       .publication-line
         time(v-if="published" :datetime="entity.createdAt" :aria-label="'Опубликовано: ' + published" data-tooltip="Дата публикации · ваше время")
           Icon(name="calendar")
           | {{ published }}
-        StatusBadge(v-if="entity.status" :status="status ?? entity.status")
+        StatusBadge(v-if="entity.status && entity.type !== 'books'" :status="status ?? entity.status")
       .publication-author(v-if="showPublication && entity.author")
-        span Автор публикации
+        span {{ entity.type === 'books' ? 'Добавил' : 'Автор публикации' }}
         UserAvatar(:user="entity.author")
   .detail-card-body
     slot
@@ -55,6 +55,9 @@ article.detail-card.detail-panel
 .detail-card-body { margin-top: 1rem; overflow-wrap: anywhere; }
 .detail-card-actions { display: flex; justify-content: flex-end; align-items: flex-end; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--border); }
 @media(max-width:38rem) {
+  .book-head { flex-direction: column; align-items: stretch }
+  .book-head .publication { max-width: 100%; justify-items: start }
+  .book-head .publication-author { flex-direction: row; align-items: center; justify-content: flex-start }
   .detail-card-head { gap: .55rem; }
   .publication { max-width: 68%; }
   .publication-line { gap: .35rem; }

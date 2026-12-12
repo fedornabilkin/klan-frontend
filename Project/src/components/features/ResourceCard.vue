@@ -43,8 +43,8 @@ component.resource-card(:is="entity.likes ? 'article' : RouterLink" v-bind="enti
     span.team-card-count Участников: {{ entity.participantCount ?? entity.participants.length }}
   template(v-else)
     .card-body
-      .card-topline
-        span(v-if="['events', 'challenges', 'books'].includes(resource)")
+      .card-topline(v-if="resource !== 'books'")
+        span(v-if="['events', 'challenges'].includes(resource)")
           Icon(:name="resourceMeta[resource].icon")
           |  {{ categoryLabels[entity.category] || entity.category || resourceMeta[resource].singular }}
         span(v-else) {{ categoryLabels[entity.category] || entity.category || dateLabel(entity.createdAt) }}

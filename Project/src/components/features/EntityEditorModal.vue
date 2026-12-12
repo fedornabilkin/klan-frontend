@@ -178,7 +178,7 @@ NModal(:show="show" preset="card" :title="entity ? 'Редактировать �
     NFormItem(:label="isUser ? 'О себе' : 'Краткое описание'")
       NInput(v-model:value="form.description" type="textarea" :rows="3" :maxlength="5000")
     template(v-if="!isUser")
-      .editor-columns
+      .editor-columns(v-if="resource !== 'books'")
         NFormItem(v-if="canSetStatus" label="Статус")
           FeedbackStatusButtons(v-if="resource === 'feedback'" :status="form.status" :busy="busy" show-current @select="form.status = $event")
           NSelect(v-else v-model:value="form.status" :options="statusOptions")

@@ -63,9 +63,15 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
   NAlert(v-if="!auth.can('content.manage')" type="error" title="Доступ ограничен") Этот раздел доступен редакторам сообщества.
   template(v-else)
     .admin-links
-      RouterLink(v-if="auth.isAdmin" to="/admin/access") Постоянный доступ
-      RouterLink(v-if="auth.can('catalog.manage')" to="/admin/catalogs") Справочники тегов и предметов
-      RouterLink(v-if="auth.can('analytics.read')" to="/admin/analytics") Аналитика сообщества и участников
+      RouterLink(v-if="auth.isAdmin" to="/admin/access")
+        Icon(name="lock")
+        | Постоянный доступ
+      RouterLink(v-if="auth.can('catalog.manage')" to="/admin/catalogs")
+        Icon(name="tags")
+        | Справочники тегов и предметов
+      RouterLink(v-if="auth.can('analytics.read')" to="/admin/analytics")
+        Icon(name="chart-simple")
+        | Аналитика сообщества и участников
     .admin-toolbar
       NSelect.admin-resource(:value="resource" :options="resources" aria-label="Тип записей" @update:value="changeResource")
       NInput.admin-search(v-model:value="filters.q" placeholder="Найти запись (от 3 символов)" clearable aria-label="Поиск записей")
@@ -97,8 +103,8 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
             UserAvatar(v-if="'name' in entity" :user="entity")
             RouterLink.admin-title(v-else :to="`/${resource}/${entity.publicId ?? entity.id}`") {{ titleOf(entity) }}
             p {{ descriptionOf(entity) || ('name' in entity ? 'Город не указан' : 'Описание не добавлено') }}
-          StatusBadge(v-if="'status' in entity" :status="entity.status")
-          span.admin-role(v-else) {{ entity.access?.level === 'moderator' ? 'Модератор' : entity.role === 'admin' ? 'Администратор' : 'Участник' }}
+          StatusBadge(v-if="resource !== 'books' && 'status' in entity" :status="entity.status")
+          span.admin-role(v-else-if="'name' in entity") {{ entity.access?.level === 'moderator' ? 'Модератор' : entity.role === 'admin' ? 'Администратор' : 'Участник' }}
           .admin-row-actions
             NButton(secondary circle :aria-label="`Редактировать ${titleOf(entity)}`" @click="edit(entity)")
               template(#icon)
@@ -113,8 +119,16 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
 </template>
 
 <style scoped>
-.admin-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-bottom: 1.25rem; }
-.admin-links a { color: var(--accent, #ff7a00); font-size: .85rem; }
+.admin-links { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1.25rem; }
+.admin-links a {
+  display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
+  min-height: 44px; padding: .65rem .9rem; border-radius: var(--control-radius);
+  background: var(--surface-raised); border: 1px solid var(--border);
+  color: var(--text); font-size: .85rem; font-weight: 600; text-decoration: none;
+}
+.admin-links a svg { color: var(--accent); flex-shrink: 0 }
+.admin-links a:hover, .admin-links a:focus-visible { border-color: var(--accent) }
+@media(max-width: 42rem) { .admin-links a { width: 100%; justify-content: flex-start } }
 .admin-page { display: grid; gap: 1.5rem; }
 .admin-toolbar { display: flex; flex-wrap: wrap; gap: .75rem; }
 .admin-resource { width: 13rem; }

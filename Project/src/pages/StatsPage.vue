@@ -15,6 +15,7 @@ const error = ref('')
 let controller: AbortController | undefined
 let requestId = 0
 const showSmallCities = ref(false)
+const interests = computed(() => stats.value?.interests.filter(item => item.count >= 2) ?? [])
 const smallCities = computed(() => stats.value?.cities.filter(city => city.count < 2) ?? [])
 const displayedCities = computed(() => showSmallCities.value ? stats.value?.cities : stats.value?.cities.filter(city => city.count >= 2))
 const cityMaximum = computed(() => maximum(stats.value?.cities ?? []))
@@ -41,10 +42,6 @@ useRealtime(message => { if (message.type === 'invalidate' && ['stats','*'].incl
 <template lang="pug">
 .stats-page
   PageHeader(title="Клан в цифрах" description="В каких городах мы живём и кто вышел в лидеры челленджей.")
-    NButton(secondary :loading="loading" @click="load")
-      template(#icon)
-        Icon(name="refresh")
-      | Обновить
   NAlert(v-if="error" type="error" :title="error")
     NButton(size="small" @click="load") Повторить
   template(v-else-if="loading")
@@ -88,11 +85,11 @@ useRealtime(message => { if (message.type === 'invalidate' && ['stats','*'].incl
         .stats-heading
           h2 Общие интересы
           Icon(name="tags")
-        .interest-cloud(v-if="stats.interests.length")
-          .interest-tag(v-for="interest in stats.interests" :key="interest.name")
+        .interest-cloud(v-if="interests.length")
+          .interest-tag(v-for="interest in interests" :key="interest.name")
             span {{ interest.name }}
             b {{ interest.count }}
-        EmptyState(v-else title="Расскажите о себе" description="Добавьте интересы в свой профиль.")
+        EmptyState(v-else title="Пока нет общих интересов" description="Здесь появятся теги, которые выбрали хотя бы два участника.")
       section.stats-panel
         .stats-heading
           h2 Участие в командах
