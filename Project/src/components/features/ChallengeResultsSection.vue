@@ -12,10 +12,7 @@ import Icon from '@/components/ui/Icon.vue';
 const props = defineProps<{ entity: Entity; participant?: Participation; period: ReturnType<typeof resultPeriod> }>();
 const emit = defineEmits<{saved:[id:string, day:SavedChallengeDay]}>();
 const sectionId = useId();
-function localDay(date: Date) {
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-}
-const today = ref(localDay(new Date()));
+const today = computed(() => props.period.today);
 const search = ref('');
 const teamId = ref<string | null>(null);
 const teamOptions = computed(() => challengeTeamOptions(props.entity));
@@ -33,7 +30,9 @@ const pending = computed(() => (props.entity.pendingResults ?? []).filter(matche
   a.user.name.localeCompare(b.user.name, 'ru') || a.user.id.localeCompare(b.user.id) || a.sourceCell.localeCompare(b.sourceCell, 'ru', { numeric:true })));
 const pendingSelected = computed(() => paginateChallengeResults(pending.value, pendingPage.value));
 const viewport = ref<HTMLElement>();
-const editingDay = ref(''), draft = ref<number|null>(null), saving = ref(false);
+const editingDay = ref(''), draft = ref<number|null>(null);
+const saving = ref(new Set<string>());
+const failedDrafts = new Map<string, number>();
 const saveError = ref(''), notice = ref('');
 const limits = computed(() => resultInputLimits(props.entity.category));
 const filteredOwnDays = computed(() => {
@@ -51,9 +50,9 @@ function editable(userId: string, day: string) {
     && (!filtered.value || (filteredOwnDays.value.get(day) ?? matches.value(member)));
 }
 async function startEdit(day: string, value?: number) {
-  if (saving.value) return;
+  if (saving.value.has(day)) return;
   editingDay.value = day;
-  draft.value = value ?? null;
+  draft.value = failedDrafts.get(day) ?? value ?? null;
   saveError.value = notice.value = '';
   await nextTick();
   const input = viewport.value?.querySelector<HTMLInputElement>('.cell-editor input');
@@ -61,25 +60,39 @@ async function startEdit(day: string, value?: number) {
   input?.select();
 }
 async function finishEdit(day: string) {
+  if (editingDay.value !== day) return;
+  failedDrafts.delete(day);
   editingDay.value = '';
   saveError.value = '';
   await nextTick();
-  viewport.value?.querySelector<HTMLButtonElement>(`button[data-edit-day="${day}"]`)?.focus({preventScroll:true});
+  if (!editingDay.value) viewport.value?.querySelector<HTMLButtonElement>(`button[data-edit-day="${day}"]`)?.focus({preventScroll:true});
 }
 async function saveDay() {
-  const date = editingDay.value, id = props.entity.id;
-  if (saving.value || draft.value === null || !editable(props.participant?.user.id ?? '', date)) return;
-  saving.value = true;
+  const date = editingDay.value, id = props.entity.id, value = draft.value;
+  if (saving.value.has(date) || value === null || !editable(props.participant?.user.id ?? '', date)) return;
+  saving.value.add(date);
   saveError.value = '';
+  const label = date.split('-').reverse().join('.');
   try {
-    const saved = await communityService.saveChallengeDay(id, {date, value:draft.value});
+    const saved = await communityService.saveChallengeDay(id, {date, value});
+    failedDrafts.delete(date);
     emit('saved', id, saved);
-    notice.value = `Сохранено за ${date.split('-').reverse().join('.')}: ${format.format(saved.value)} ${unit.value}`;
-    void finishEdit(date);
-  } catch (cause) { saveError.value = cause instanceof Error ? cause.message : 'Не удалось сохранить результат'; }
-  finally { saving.value = false; }
+    if (editingDay.value === date) {
+      notice.value = `Сохранено за ${label}: ${format.format(saved.value)} ${unit.value}`;
+      void finishEdit(date);
+    }
+  } catch (cause) {
+    failedDrafts.set(date, value);
+    saveError.value = label + ' — ' + (cause instanceof Error ? cause.message : 'Не удалось сохранить результат');
+  } finally { saving.value.delete(date); }
 }
-watch([filters, page, () => props.period.open], () => { editingDay.value = ''; saveError.value = notice.value = ''; });
+// Watch primitives only. Including the shallow filters ref forces a reset on every
+// background replacement of period, even when the editor is still allowed.
+watch([() => filters.value.query, () => filters.value.teamId, page, () => props.period.open,
+  () => props.participant?.user.id], () => {
+  editingDay.value = '';
+  saveError.value = notice.value = '';
+});
 const todayIndex = computed(() => calendar.value.days.indexOf(today.value));
 const geometry = computed(() => ({
   '--days': calendar.value.days.length,
@@ -90,7 +103,6 @@ const format = new Intl.NumberFormat('ru-RU');
 const personHeader = ref<HTMLTableCellElement>();
 let observer: ResizeObserver | undefined;
 let frame = 0;
-let midnight: ReturnType<typeof setTimeout>;
 
 function centerDay() {
   const box = viewport.value;
@@ -101,21 +113,12 @@ function centerDay() {
   const cell = day.getBoundingClientRect();
   box.scrollLeft += cell.left + cell.width / 2 - box.getBoundingClientRect().left - box.clientLeft - (box.clientWidth + pinned) / 2;
 }
-function refreshDate() {
-  clearTimeout(midnight);
-  const now = new Date();
-  today.value = localDay(now);
-  const next = new Date(now);
-  next.setHours(24, 0, 0, 0);
-  midnight = setTimeout(refreshDate, next.getTime() - now.getTime());
-}
 watch(pages, value => { page.value = Math.min(page.value, value); });
 watch(() => pendingSelected.value.page, value => { pendingPage.value = value; });
 watch(filters, () => { page.value = pendingPage.value = 1; });
 watch(() => props.entity.id, () => { clearFilters(); page.value = pendingPage.value = 1; });
 watch([() => props.entity.id, todayIndex, () => calendar.value.days.length], centerDay, { flush: 'post' });
 onMounted(() => {
-  refreshDate();
   let width = -1, pinnedWidth = -1;
   observer = new ResizeObserver(() => {
     const nextWidth = viewport.value?.clientWidth ?? 0;
@@ -130,7 +133,7 @@ onMounted(() => {
   if (personHeader.value) observer.observe(personHeader.value);
   centerDay();
 });
-onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); clearTimeout(midnight); });
+onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); });
 </script>
 
 <template>
@@ -179,19 +182,19 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); cle
         </thead>
         <tbody>
           <tr v-for="row in visible" :key="row.user.id">
-            <th scope="row" class="person"><UserAvatar :user="row.user" /></th>
+            <th scope="row" class="person"><UserAvatar :user="row.user" compact /></th>
             <td v-if="todayIndex >= 0" class="spacer" aria-hidden="true" />
             <td v-for="day in calendar.days" :key="day" :class="{ current: day === today, missing: !row.values.has(day), 'own-day': row.user.id === participant?.user.id }">
               <template v-if="editable(row.user.id, day)">
-                <form v-if="editingDay === day" class="cell-editor" @submit.prevent="saveDay" @keydown.esc.prevent="!saving && finishEdit(day)">
-                  <NumberField v-model="draft" v-bind="limits" :aria-label="`Результат за ${day}, ${unit}`" :disabled="saving" required />
+                <form v-if="editingDay === day" class="cell-editor" @submit.prevent="saveDay" @keydown.esc.prevent="!saving.has(day) && finishEdit(day)">
+                  <NumberField v-model="draft" v-bind="limits" :aria-label="`Результат за ${day}, ${unit}`" :disabled="saving.has(day)" required />
                   <div>
-                    <button type="submit" aria-label="Сохранить результат" data-tooltip="Сохранить" :disabled="saving"><Icon name="check" /></button>
-                    <button type="button" aria-label="Отменить ввод" data-tooltip="Отменить" :disabled="saving" @click="finishEdit(day)"><Icon name="xmark" /></button>
+                    <button type="submit" aria-label="Сохранить результат" data-tooltip="Сохранить" :disabled="saving.has(day)"><Icon name="check" /></button>
+                    <button type="button" aria-label="Отменить ввод" data-tooltip="Отменить" :disabled="saving.has(day)" @click="finishEdit(day)"><Icon name="xmark" /></button>
                   </div>
                 </form>
-                <button v-else type="button" class="day-edit" :data-edit-day="day" :aria-label="`Изменить результат за ${day}: ${row.values.get(day) ?? 'нет записи'}`" data-tooltip="Ввести результат" :disabled="saving" @click="startEdit(day, row.values.get(day))">
-                  {{ row.values.has(day) ? format.format(row.values.get(day)!) : '+' }}
+                <button v-else type="button" class="day-edit" :data-edit-day="day" :aria-label="`Изменить результат за ${day}: ${row.values.get(day) ?? 'нет записи'}`" :data-tooltip="saving.has(day) ? 'Сохраняем…' : 'Ввести результат'" :aria-busy="saving.has(day)" :disabled="saving.has(day)" @click="startEdit(day, row.values.get(day))">
+                  {{ saving.has(day) ? '…' : row.values.has(day) ? format.format(row.values.get(day)!) : '+' }}
                 </button>
               </template>
               <template v-else>{{ row.values.has(day) ? format.format(row.values.get(day)!) : '—' }}</template>
@@ -266,7 +269,7 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); cle
 .person-col{width:var(--person)}.day-cols{width:var(--day)}.leading{width:var(--leading)}.trailing{width:var(--trailing)}
 .calendar th,.calendar td{text-align:center;border-right:1px solid #34302c;white-space:nowrap}.calendar .spacer{padding:0;border:0}
 .calendar .person{position:sticky;left:0;z-index:1;background:#211f1d;text-align:left;white-space:normal;box-shadow:1px 0 #584d42}
-.calendar tbody .person{padding:.52rem .6rem;font-weight:500}.calendar thead .person{z-index:2}
+.calendar tbody .person{padding:.28rem .4rem;font-weight:500}.calendar thead .person{z-index:2}
 .calendar .month{text-align:left;font-weight:600}.month span{position:sticky;left:calc(var(--person) + .55rem);text-transform:capitalize}
 .calendar .current{background:#362a20;color:#ffc495}.calendar thead .current{box-shadow:inset 0 -2px #ef984f}
 .calendar td.missing{color:#81796f}.daily-empty,.pending-hint{font-size:.78rem;color:#aa9c90}

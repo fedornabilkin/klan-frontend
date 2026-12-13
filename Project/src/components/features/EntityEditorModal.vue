@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defaultChallengeZone } from '@shared/challenge-dates'
 import EventOrganizerField from './EventOrganizerField.vue';
 import CountryCityEditor from './CountryCityEditor.vue'
 import { changedTelegramUsername } from '@/domain/profile-identity'
@@ -33,6 +34,9 @@ function selectProfileLocation(location: Location) {
   coordinatesLocked.value = location.lat != null && location.lng != null
 }
 const hasDates = computed(() => ['events', 'challenges'].includes(props.resource))
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+const existingSchedule = computed(() => props.entity && 'schedule' in props.entity ? props.entity.schedule : undefined)
+const challengeZone = computed(() => existingSchedule.value ? existingSchedule.value.timeZone ?? defaultChallengeZone : browserZone)
 const savedGoal = computed(() => props.entity && 'goal' in props.entity ? props.entity : undefined)
 const originalFraction = computed(() => savedGoal.value?.category === form.value.category && savedGoal.value.goal?.target === form.value.target && !Number.isInteger(form.value.target))
 const hasLocation = computed(() => ['users', 'events'].includes(props.resource))
@@ -63,6 +67,15 @@ function localDate(value?: string) {
   if (!value) return ''
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? '' : new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+function formSchedule(start: string, end: string) {
+  const previous = existingSchedule.value
+  const toInstant = (value: string, original?: string) =>
+    original && localDate(original) === value ? original : new Date(value).toISOString()
+  return {
+    start: toInstant(start, previous?.start), end: toInstant(end, previous?.end),
+    ...(props.resource === 'challenges' && { timeZone: challengeZone.value }),
+  }
 }
 watch(() => props.show, async show => {
   if (!show) return
@@ -141,7 +154,7 @@ async function save() {
         facts: f.facts.map(entry => ({ ...entry })), achievements: f.achievements.map(entry => ({ ...entry })) }
     : {
         title: f.title.trim(), description: f.description, ...(props.resource === 'books' ? {bookAuthor:f.bookAuthor.trim()} : {content:f.content}), ...(canSetStatus.value && f.status !== initialStatus.value ? { status: f.status } : {}), category: f.category, tags: selectedTags,
-      ...(hasDates.value ? { schedule: { start: new Date(f.start).toISOString(), end: new Date(f.end).toISOString() } } : {}),
+      ...(hasDates.value ? { schedule: formSchedule(f.start, f.end) } : {}),
       ...(hasLocation.value ? { location } : {}),
       ...(props.resource === 'teams' ? { motto: f.motto } : {}),
       ...(props.resource === 'challenges' ? { goal: { target: f.target, unit: f.unit.trim(), scope: 'participant' } } : {}),
@@ -203,6 +216,7 @@ NModal(:show="show" preset="card" :title="entity ? 'Редактировать �
           NumberField(v-model="form.location.lng" :disabled="busy || (isUser && coordinatesLocked)" aria-label="Долгота" min="-180" max="180" step="any")
       p.editor-hint(v-if="isUser && coordinatesLocked") Координаты заданы для выбранного города.
       p.editor-hint(v-else) Координаты необязательны. Оставьте оба поля пустыми, если положение на карте неизвестно.
+    p.editor-hint(v-if="resource === 'challenges' && browserZone !== challengeZone") Время в полях — ваше местное. Календарь результатов — {{ challengeZone }}.
     .editor-columns(v-if="hasDates")
       NFormItem(label="Начало" required)
         input.date-field(v-model="form.start" type="datetime-local" required)

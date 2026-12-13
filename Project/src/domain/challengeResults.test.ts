@@ -1,7 +1,7 @@
 import { challengeStandings } from './challengeStandings';
 import { describe, expect, it } from 'vitest';
 import type { ChallengeResult, Entity, User } from '@shared/contracts';
-import { challengeCalendar, challengeTeamOptions, challengeResultMatcher, paginateChallengeResults, resultPeriod } from './challengeResults';
+import { challengePeriodLabel, challengeCalendar, challengeTeamOptions, challengeResultMatcher, paginateChallengeResults, resultPeriod } from './challengeResults';
 
 const user = (id: string, name = 'Иван Петров'): User => ({
   id, name, publicId: Number(id.slice(1)), role: 'member', bio: '', initials: 'ИП', color: '#abc',
@@ -19,12 +19,28 @@ const rows: ChallengeResult[] = [
 ];
 
 describe('challenge calendar', () => {
-  it('allows editing only between the start and finish instants and through the current UTC day', () => {
+  it('allows editing only between the start and finish instants and through today in the challenge calendar', () => {
     const challenge = {status:'active', schedule:{start:'2026-11-01T09:00:00Z',end:'2026-11-30T18:00:00Z'}};
     expect(resultPeriod(challenge,new Date('2026-11-01T08:59:59Z')).open).toBe(false);
-    expect(resultPeriod(challenge,new Date('2026-11-02T00:30:00+03:00'))).toMatchObject({open:true,first:'2026-11-01',last:'2026-11-01'});
+    expect(resultPeriod(challenge,new Date('2026-11-02T00:30:00+03:00'))).toMatchObject({open:true,first:'2026-11-01',last:'2026-11-02'});
     expect(resultPeriod(challenge,new Date(challenge.schedule.end)).open).toBe(false);
     expect(resultPeriod({...challenge,status:'archived'},new Date(challenge.schedule.start)).open).toBe(false);
+  });
+  it('does not open December 2 for a legacy challenge beginning at midnight on December 3 in Moscow', () => {
+    const schedule = { start:'2026-12-02T21:00:00.000Z', end:'2026-12-30T20:59:00Z' };
+    expect(resultPeriod({status:'active',schedule}, new Date(schedule.start))).toMatchObject({
+      open:true, first:'2026-12-03', last:'2026-12-03', today:'2026-12-03'
+    });
+    expect(challengePeriodLabel(schedule)).toBe('3 декабря — 30 декабря');
+  });
+  it('uses the organizer’s calendar at month boundaries and across daylight saving changes', () => {
+    const schedule = {start:'2026-02-28T15:00:00Z',end:'2026-03-31T14:59:00Z',timeZone:'Asia/Tokyo'};
+    const calendar = challengeCalendar({participants:[],schedule},'2026-03-01');
+    expect(calendar.days[0]).toBe('2026-03-01');
+    expect(calendar.days.at(-1)).toBe('2026-03-31');
+    const berlin = {status:'active',schedule:{...schedule,timeZone:'Europe/Berlin'}};
+    expect(resultPeriod(berlin,new Date('2026-03-28T22:30:00Z')).today).toBe('2026-03-28');
+    expect(resultPeriod(berlin,new Date('2026-03-29T22:30:00Z')).today).toBe('2026-03-30');
   });
   it('retains zeros, missing days, former participants and distinct people with the same name', () => {
     const entity = { participants: [{ user: first }, { user: namesake }, { user: user('u4') }], results: [...rows, { ...rows[1]!, value: 3 }] };

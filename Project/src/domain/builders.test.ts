@@ -29,6 +29,11 @@ describe('DTO → Builder → Domain', () => {
     expect(entity.place).toBe('Москва, Россия');
     expect(entity.isAdmin).toBe(false);
   });
+  it('retains the calendar time zone of a challenge when refreshing its detail page', () => {
+    const schedule = { start:'2026-12-02T17:00:00Z', end:'2026-12-31T16:59:00Z', timeZone:'Asia/Novosibirsk' };
+    const record = new EntityBuilder().from({id:'c', type:'challenges', title:'Декабрь', schedule}).build();
+    expect(record.schedule).toEqual(schedule);
+  });
   it('shares people and team references across results, including dictionary index zero', () => {
     const dto = {id:'legacy',publicId:8,type:'challenges',title:'October',people:[user],teams:[{id:'old-team',publicId:2,title:'Team'}],
       participants:[{user:0,team:0}],results:[{user:0,team:0,date:'2026-10-01',value:7}]};

@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{
   user: UserIdentity & { activeTeams?: readonly unknown[] };
   size?: 'sm' | 'md' | 'lg';
   embedded?: boolean;
+  compact?: boolean;
 }>(), { size: 'sm' });
 const inTeam = computed(() => props.user.hasActiveTeam ?? !!props.user.activeTeams?.length);
 const presence = computed(() => userPresence(props.user.id));
@@ -21,7 +22,7 @@ const name = computed(() => displayProfileName(props.user));
 </script>
 
 <template>
-  <component :is="embedded ? 'span' : RouterLink" :data-tooltip="embedded ? undefined : statusHint" class="user-avatar" :to="embedded ? undefined : userPath(user)">
+  <component :is="embedded ? 'span' : RouterLink" :data-tooltip="embedded ? undefined : statusHint" class="user-avatar" :class="{ compact }" :to="embedded ? undefined : userPath(user)">
     <span class="user-avatar-picture" :class="'picture-' + size">
       <Avatar :user="user" :size="size" />
       <span v-if="inTeam" class="user-avatar-team" role="img" aria-label="В активной команде"
@@ -50,4 +51,10 @@ a.user-avatar:hover .user-avatar-name{color:var(--accent)}
 .user-avatar-presence{right:10%;bottom:10%;transform:translate(50%,50%);width:var(--dot-size);height:var(--dot-size);background:#838784}
 .user-avatar-presence.online{background:#77d79a}.user-avatar-presence.unknown{background:#242724;border:1.5px solid #939992}
 .user-avatar-callsign{font-size:.78em;color:#b5ada5;font-weight:500;overflow-wrap:anywhere}
+.user-avatar.compact{gap:.4rem;font-size:.74rem}
+.compact .user-avatar-picture{--team-size:.68rem;--dot-size:.43rem}
+.compact :deep(.avatar){width:1.75rem;height:1.75rem;font-size:.6rem}
+.compact .user-avatar-copy{line-height:1.25}
+.compact .user-avatar-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:normal}
+.compact .user-avatar-copy:has(.user-avatar-callsign) .user-avatar-name,.compact .user-avatar-callsign{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>

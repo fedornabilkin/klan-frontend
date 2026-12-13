@@ -225,7 +225,10 @@ export class EntityBuilder {
       createdAt: string(dto.createdAt, 'entity.createdAt', ''),
       likes: dto.likes == null ? undefined : buildLikeSummary(dto.likes),
       location: dto.location == null ? undefined : buildLocation(dto.location),
-      schedule: schedule ? { start: string(schedule.start, 'schedule.start'), end: string(schedule.end, 'schedule.end') } : undefined,
+      schedule: schedule ? {
+        start: string(schedule.start, 'schedule.start'), end: string(schedule.end, 'schedule.end'),
+        timeZone: schedule.timeZone == null ? undefined : string(schedule.timeZone, 'schedule.timeZone'),
+      } : undefined,
       cover: dto.cover == null ? undefined : string(dto.cover, 'entity.cover'),
       challengeTeams: type === 'challenges' ? teams.filter((t): t is NonNullable<typeof t> => !!t) : undefined,
       teamChallenges: dto.teamChallenges == null ? undefined : array(dto.teamChallenges, buildTeamChallenge, 'teamChallenges'),

@@ -10,6 +10,7 @@ import Icon from '@/components/ui/Icon.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import ErrorBoundary from '@/components/ui/ErrorBoundary.vue'
 import WorldMap from '@/components/WorldMap.vue'
+import { challengePeriodLabel } from '@/domain/challengeResults'
 import type { MapPoint } from '@/domain/mapMarkers'
 import { formatTagFilter, parseTagFilter } from '@shared/tag-names'
 import { canonicalTagNames } from '@/domain/tagPopularity'
@@ -160,7 +161,7 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
             small срока
           .challenge-copy
             h3 {{ challenge.title }}
-            p(v-if="challenge.schedule?.start") {{ date(challenge.schedule.start) }} — {{ date(challenge.schedule.end) }}
+            p(v-if="challenge.schedule?.start") {{ challengePeriodLabel(challenge.schedule, 'short') }}
             p {{ participants(challenge.participantCount ?? challenge.participants.length) }}
             p(v-if="challenge.goal") {{ challenge.goal.target }} {{ challenge.goal.unit }} на человека
           Icon(name="chevron-right")

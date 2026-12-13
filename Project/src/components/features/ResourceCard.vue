@@ -9,6 +9,7 @@ import ChallengeMetric from '@/components/ui/ChallengeMetric.vue';
 import EntityLikeButton from './EntityLikeButton.vue';
 import StatusBadge from '@/components/ui/StatusBadge.vue';
 import { categoryLabels, dateLabel, resourceMeta } from './resourceMeta';
+import { challengePeriodLabel } from '@/domain/challengeResults';
 import { rankMemberTags } from '@/domain/tagPopularity';
 const props = defineProps<{ item: User | Entity; resource: Resource; tagCounts?: ReadonlyMap<string, number> }>();
 const user = computed(() => props.item as User);
@@ -51,7 +52,7 @@ component.resource-card(:is="entity.likes ? 'article' : RouterLink" v-bind="enti
         StatusBadge(:status="entity.status")
       .card-date(v-if="entity.schedule")
         Icon(name="calendar")
-        span {{ dateLabel(entity.schedule.start) }}{{ resource === 'challenges' ? ` — ${dateLabel(entity.schedule.end)}` : '' }}
+        span {{ resource === 'challenges' ? challengePeriodLabel(entity.schedule) : dateLabel(entity.schedule.start) }}
       h3(v-if="entity.likes")
         RouterLink.card-title-link(:to="path") {{ title }}
       h3(v-else) {{ title }}

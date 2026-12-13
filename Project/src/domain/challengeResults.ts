@@ -1,3 +1,4 @@
+import { challengeDay } from '@shared/challenge-dates';
 import type { Entity, Participation, User } from '@shared/contracts';
 
 const monthLabel = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -6,15 +7,24 @@ const dayMs = 86_400_000;
 
 type ChallengeEntry = Pick<Participation, 'user' | 'team'>;
 
+export function challengePeriodLabel(schedule: NonNullable<Entity['schedule']>, month: 'short' | 'long' = 'long') {
+  const format = new Intl.DateTimeFormat('ru-RU', { day:'numeric', month, timeZone:'UTC' });
+  return [schedule.start, schedule.end].map(value => {
+    const day = challengeDay(value, schedule.timeZone);
+    return day ? format.format(new Date(day)) : '';
+  }).join(' — ');
+}
+
 export function resultPeriod(entity: Pick<Entity, 'schedule' | 'status'> | undefined, now: Date) {
   const schedule = entity?.schedule;
-  const today = now.toISOString().slice(0, 10);
-  const first = schedule?.start.slice(0, 10) ?? '';
-  const end = schedule?.end.slice(0, 10) ?? '';
+  const today = challengeDay(now, schedule?.timeZone);
+  const first = schedule ? challengeDay(schedule.start, schedule.timeZone) : '';
+  const end = schedule ? challengeDay(schedule.end, schedule.timeZone) : '';
   const started = !!schedule && Date.parse(schedule.start) <= now.getTime();
-  const open = !!entity && !!schedule && started && Date.parse(schedule.end) > now.getTime()
+  const finished = !!schedule && !(Date.parse(schedule.end) > now.getTime());
+  const open = !!entity && !!schedule && started && !finished
     && !['completed','archived','closed','draft'].includes(entity.status);
-  return {first, last:end < today ? end : today, started, open};
+  return {first, last:end < today ? end : today, today, started, finished, open};
 }
 
 export function resultInputLimits(category: string) {
@@ -76,8 +86,10 @@ export function challengeCalendar(entity: Pick<Entity, 'schedule' | 'participant
     }
     return row;
   }
-  includeDate(entity.schedule?.start);
-  includeDate(entity.schedule?.end);
+  if (entity.schedule) {
+    includeDate(challengeDay(entity.schedule.start, entity.schedule.timeZone));
+    includeDate(challengeDay(entity.schedule.end, entity.schedule.timeZone));
+  }
   for (const participant of entity.participants) {
     if (matches(participant)) rowFor(participant.user);
   }
