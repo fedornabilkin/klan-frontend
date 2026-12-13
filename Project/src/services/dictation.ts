@@ -1,10 +1,11 @@
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
+import { joinSpeech, readSpeech } from '@/domain/dictation';
 
 interface Recognition {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
-  onresult: (event: { results: SpeechRecognitionResultList }) => void;
+  onresult: (event: { results: SpeechRecognitionResultList; resultIndex: number }) => void;
   onerror: (event: { error: string }) => void;
   onend: () => void;
   start(): void;
@@ -25,23 +26,29 @@ export function useDictation() {
   const Speech = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
   let session: Recognition | undefined;
   const text = ref('');
-  const interim = ref('');
+  let stopTimer: number | undefined;
   const error = ref('');
   const listening = ref(false);
   const stopping = ref(false);
-  const transcript = computed(() => [text.value, interim.value].filter(Boolean).join(' '));
 
   function finish() {
     session = undefined;
     listening.value = stopping.value = false;
-    interim.value = '';
+    window.clearTimeout(stopTimer);
   }
   function toggle() {
     if (!Speech || stopping.value) return;
     try {
       if (session) {
         stopping.value = true;
-        session.stop();
+        const current = session;
+        stopTimer = window.setTimeout(() => {
+          if (session !== current) return;
+          finish();
+          error.value = 'Браузер не завершил распознавание. Проверьте последние слова.';
+          current.abort();
+        }, 5000);
+        current.stop();
         return;
       }
       error.value = '';
@@ -50,26 +57,28 @@ export function useDictation() {
       recognition.lang = 'ru-RU';
       recognition.continuous = true;
       recognition.interimResults = true;
-      // Results contain earlier final phrases too. Rebuild only this session's contribution.
-      recognition.onresult = ({ results }) => {
+      let interim = false;
+      recognition.onresult = ({ results, resultIndex }) => {
         if (session !== recognition) return;
-        const final = [previous], partial: string[] = [];
-        for (const result of Array.from(results)) {
-          const phrase = result[0]?.transcript.trim();
-          if (phrase) (result.isFinal ? final : partial).push(phrase);
-        }
-        text.value = final.filter(Boolean).join(' ');
-        interim.value = partial.join(' ');
+        // Some engines retract the outstanding preview while stop() is pending.
+        // Leave it visible until we receive an actual replacement.
+        if (stopping.value && interim && resultIndex === results.length) return;
+        const update = readSpeech(results);
+        // Keep the last visible draft if the browser ends with an empty result.
+        if (!update.phrase) return;
+        interim = update.interim;
+        text.value = joinSpeech(previous, update.phrase);
       };
+      function complete(message = '') {
+        if (session !== recognition) return;
+        if (interim) message = (message + ' Проверьте последние слова перед сохранением.').trim();
+        error.value = message || (previous === text.value ? errors['no-speech']! : '');
+        finish();
+      }
+      recognition.onend = () => complete();
       recognition.onerror = event => {
-        if (session !== recognition) return;
-        error.value = errors[event.error] ?? 'Не удалось распознать речь. Попробуйте ещё раз.';
-        finish();
-      };
-      recognition.onend = () => {
-        if (session !== recognition) return;
-        if (previous === text.value) error.value = errors['no-speech']!;
-        finish();
+        if (event.error === 'no-speech') complete();
+        else complete(errors[event.error] ?? 'Не удалось распознать речь. Попробуйте ещё раз.');
       };
       listening.value = true;
       recognition.start();
@@ -85,5 +94,5 @@ export function useDictation() {
     finish();
     current?.abort();
   });
-  return { supported: !!Speech, text, transcript, listening, stopping, error, toggle };
+  return { supported: !!Speech, text, listening, stopping, error, toggle };
 }

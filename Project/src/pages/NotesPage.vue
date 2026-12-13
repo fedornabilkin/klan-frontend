@@ -15,7 +15,7 @@ const busy = ref(false)
 const loaded = ref(false)
 const error = ref('')
 const field = ref<HTMLTextAreaElement>()
-const { supported, text, transcript, listening, stopping, error: speechError, toggle } = useDictation()
+const { supported, text, listening, stopping, error: speechError, toggle } = useDictation()
 const timestamp = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
 function localDate(iso: string) {
   const d = new Date(iso)
@@ -23,7 +23,7 @@ function localDate(iso: string) {
 }
 const visible = computed(() => notes.value.filter(note =>
   (status.value === 'all' || status.value === note.status) && (!date.value || date.value === localDate(note.createdAt))))
-watch(transcript, () => {
+watch(text, () => {
   if (field.value) field.value.scrollTop = field.value.scrollHeight
 }, { flush: 'post' })
 
@@ -67,13 +67,13 @@ section.notes
     .row
       label(for="dictation") Новая заметка
       small.live(role="status" v-if="listening") {{ stopping ? 'Завершаем…' : 'Слушаю…' }}
-    textarea#dictation(ref="field" rows="5" readonly inputmode="none" :value="transcript" placeholder="Здесь появится текст вашей речи" :class="{ listening }")
+    textarea#dictation(ref="field" rows="5" readonly inputmode="none" :value="text" placeholder="Здесь появится текст вашей речи" :class="{ listening }")
     .actions(v-if="supported")
       button.primary(type="button" :disabled="busy || stopping" @click="toggle")
         Icon(:name="listening ? 'stop' : 'microphone'")
         | {{ listening ? 'Остановить' : text ? 'Продолжить' : 'Диктовать' }}
       button(type="button" :disabled="!text || listening || busy || !loaded || text.length > 20000" @click="save") Сохранить
-      button(v-if="text && !listening" type="button" aria-label="Очистить черновик" :disabled="busy" @click="text = ''")
+      button(v-if="text && !listening" type="button" aria-label="Очистить черновик" :disabled="busy" @click="text = speechError = ''")
         Icon(name="trash")
     small(v-if="supported") Клан сохраняет только текст. Браузер может отправлять звук своему сервису распознавания речи.
     small(v-else) Здесь диктовка недоступна. Откройте Клан в браузере с поддержкой распознавания речи.
