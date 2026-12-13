@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { navigation, managementNavigation } from '@/domain/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { subscribeRealtime } from '@/services/realtime'
 import Icon from '@/components/ui/Icon.vue'
@@ -22,27 +23,7 @@ const menuOpen = ref(false)
 const loggingOut = ref(false)
 const logoutError = ref('')
 const accountRole = computed(() => auth.isAdmin ? 'Администратор' : auth.user?.access?.level === 'moderator' ? 'Модератор' : 'Участник сообщества')
-const navigation = [
-  { title: 'ТЕРРИТОРИЯ', links: [
-    { to: '/', title: 'Обзор', icon: 'compass' },
-    { to: '/users', title: 'Участники', icon: 'users' },
-    { to: '/teams', title: 'Команды', icon: 'shield-halved' },
-  ] },
-  { title: 'ДЕЙСТВУЙ', links: [
-    { to: '/events', title: 'Встречи', icon: 'calendar-days' },
-    { to: '/challenges', title: 'Челленджи', icon: 'fire' },
-    { to: '/checklist', title: 'Чек-лист дня', icon: 'calendar-days' },
-    { to: '/snapshot', title: 'Слепок дня', icon: 'clock' },
-    { to: '/notes', title: 'Заметки', icon: 'microphone' },
-  ] },
-  { title: 'СООБЩЕСТВО', links: [
-    { to: '/news', title: 'Новости', icon: 'newspaper' },
-    { to: '/books', title: 'Библиотека', icon: 'book-open' },
-    { to: '/rules', title: 'Кодекс сообщества', icon: 'scroll' },
-    { to: '/stats', title: 'Статистика', icon: 'chart-simple' },
-    { to: '/feedback', title: 'Обратная связь', icon: 'comment' },
-  ] },
-]
+const managementLinks = computed(() => managementNavigation.filter(link => auth.can(link.capability)))
 const currentTitle = computed(() => route.meta.title as string || navigation.flatMap(g => g.links).find(l => l.to !== '/' && route.path.startsWith(l.to))?.title || 'Обзор')
 const sectionPath = computed(() => '/' + route.path.split('/')[1])
 async function logout() {
@@ -69,15 +50,9 @@ async function logout() {
             Icon(:name="link.icon")
             span {{ link.title }}
             span.nav-dot(v-if="link.to === '/challenges'")
-        RouterLink.nav-link.admin-link(v-if="auth.can('content.manage')" to="/admin" @click="menuOpen = false")
-          Icon(name="sliders")
-          span Управление
-        RouterLink.nav-link(v-if="auth.can('catalog.manage')" to="/admin/catalogs" @click="menuOpen = false")
-          Icon(name="tags")
-          span Справочники
-        RouterLink.nav-link(v-if="auth.can('analytics.read')" to="/admin/analytics" @click="menuOpen = false")
-          Icon(name="chart-simple")
-          span Аналитика
+        RouterLink.nav-link(v-for="link in managementLinks" :key="link.to" :to="link.to" :class="{ 'admin-link': link.to === '/admin' }" @click="menuOpen = false")
+          Icon(:name="link.icon")
+          span {{ link.title }}
       .sidebar-manifest
         Icon(name="mountain-sun")
         p Свои люди.

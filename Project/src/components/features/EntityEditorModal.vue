@@ -3,10 +3,13 @@ import { defaultChallengeZone } from '@shared/challenge-dates'
 import EventOrganizerField from './EventOrganizerField.vue';
 import CountryCityEditor from './CountryCityEditor.vue'
 import { changedTelegramUsername } from '@/domain/profile-identity'
+import Icon from '@/components/ui/Icon.vue'
+import { feedbackSections, otherSection } from '@/domain/navigation'
+import { categoryLabels } from './resourceMeta'
 import FeedbackStatusButtons from './FeedbackStatusButtons.vue'
 import SearchSelect from '@/components/ui/SearchSelect.vue';
 import { computed, ref, watch } from 'vue'
-import { NModal, NInput, NSelect, NButton, NAlert, NFormItem } from 'naive-ui'
+import { NModal, NInput, NSelect, NButton, NAlert, NFormItem, NTooltip } from 'naive-ui'
 import type { ApiResponse, Entity, Location, ProfileEntry, Resource, Tag, User } from '@shared/contracts'
 import { latestProfileDate, normalizeTelegramUsername } from '@shared/profile-identity'
 import { isCalendarDate, normalizeProfileEntries } from '@shared/profile-entries'
@@ -24,7 +27,22 @@ const form = ref({ title: '', bookAuthor: '', description: '', clanJoinedOn: '',
 const entrySections = [{ field: 'facts', label: 'Факты', addLabel: 'Добавить факт' }, { field: 'achievements', label: 'Достижения', addLabel: 'Добавить достижение' }] as const
 type EntryField = typeof entrySections[number]['field']
 const isUser = computed(() => props.resource === 'users')
-const canSetStatus = computed(() => props.resource === 'feedback' ? auth.isAdmin : auth.can('content.manage'))
+const creatingFeedback = computed(() => props.resource === 'feedback' && !props.entity)
+const showFeedbackHelp = ref(false)
+const modalTitle = computed(() => {
+  if (creatingFeedback.value) return undefined
+  if (props.entity) return 'Редактировать запись'
+  return props.resource === 'books' ? 'Добавить книгу' : 'Новая запись'
+})
+const canSetStatus = computed(() => props.resource === 'feedback' ? auth.isAdmin && !!props.entity : auth.can('content.manage'))
+const sectionOptions = computed(() => {
+  const options = feedbackSections(auth.can, auth.isAdmin)
+  const previous = props.entity && 'category' in props.entity ? props.entity.category : ''
+  if (previous && !options.some(option => option.value === previous)) {
+    options.unshift({ value: previous, label: categoryLabels[previous] || previous })
+  }
+  return options
+})
 const initialStatus = ref<string>()
 const profile = computed(() => props.entity && 'name' in props.entity ? props.entity : undefined)
 const usernameChanged = computed(() => normalizeTelegramUsername(form.value.username) !== normalizeTelegramUsername(profile.value?.username ?? ''))
@@ -78,6 +96,7 @@ function formSchedule(start: string, end: string) {
   }
 }
 watch(() => props.show, async show => {
+  showFeedbackHelp.value = false
   if (!show) return
   error.value = ''
   const entity = props.entity
@@ -87,7 +106,7 @@ watch(() => props.show, async show => {
   coordinatesLocked.value = !!user?.location.city && user.location.lat != null && user.location.lng != null
   form.value = {
     title: item?.title ?? user?.name ?? '', description: item?.description ?? user?.bio ?? '', content: item?.content ?? '', bookAuthor: item?.bookAuthor ?? '',
-    status: item?.status ?? ({feedback:'open', books:'published'} as Partial<Record<Resource,string>>)[props.resource] ?? 'active', category: item?.category ?? ({ events: 'offline', challenges: 'count', rules: 'general' } as Partial<Record<Resource, string>>)[props.resource] ?? '',
+    status: item?.status ?? ({feedback:'open', books:'published'} as Partial<Record<Resource,string>>)[props.resource] ?? 'active', category: item?.category ?? ({ feedback: otherSection, events: 'offline', challenges: 'count', rules: 'general' } as Partial<Record<Resource, string>>)[props.resource] ?? '',
     clanJoinedOn: user?.clanJoinedOn ?? '',
     location: { city: entity?.location?.city ?? '', country: entity?.location?.country ?? '', lat: entity?.location?.lat ?? null, lng: entity?.location?.lng ?? null },
     callsign: user?.callsign ?? '', username: user?.username ?? '', usernameChangeComment: '',
@@ -96,6 +115,7 @@ watch(() => props.show, async show => {
     facts: normalizeProfileEntries(user?.facts, `${user?.id}:facts`),
     achievements: normalizeProfileEntries(user?.achievements, `${user?.id}:achievements`),
   }
+  if (creatingFeedback.value) return
   try { tags.value = (await api.get<ApiResponse<Tag[]>>('/tags')).data } catch { tags.value = entity?.tags ?? [] }
 }, { immediate: true })
 function addEntry(field: EntryField) {
@@ -153,7 +173,10 @@ async function save() {
         ...(props.entity && 'name' in props.entity && f.clanJoinedOn !== (props.entity.clanJoinedOn ?? '') && { clanJoinedOn:f.clanJoinedOn || null }),
         facts: f.facts.map(entry => ({ ...entry })), achievements: f.achievements.map(entry => ({ ...entry })) }
     : {
-        title: f.title.trim(), description: f.description, ...(props.resource === 'books' ? {bookAuthor:f.bookAuthor.trim()} : {content:f.content}), ...(canSetStatus.value && f.status !== initialStatus.value ? { status: f.status } : {}), category: f.category, tags: selectedTags,
+      title: f.title.trim(), category: f.category,
+      ...(props.resource === 'books' ? { bookAuthor: f.bookAuthor.trim() } : { content: f.content }),
+      ...(!creatingFeedback.value && { description: f.description, tags: selectedTags }),
+      ...(canSetStatus.value && f.status !== initialStatus.value && { status: f.status }),
       ...(hasDates.value ? { schedule: formSchedule(f.start, f.end) } : {}),
       ...(hasLocation.value ? { location } : {}),
       ...(props.resource === 'teams' ? { motto: f.motto } : {}),
@@ -173,7 +196,15 @@ async function save() {
 </script>
 
 <template lang="pug">
-NModal(:show="show" preset="card" :title="entity ? 'Редактировать запись' : resource === 'books' ? 'Добавить книгу' : 'Новая запись'" class="entity-editor-modal" :style="{ width: 'min(42rem, calc(100vw - 2rem))' }" :mask-closable="!busy" :closable="!busy" :close-on-esc="!busy" @update:show="emit('update:show', $event)")
+NModal(:show="show" preset="card" :title="modalTitle" class="entity-editor-modal" :style="{ width: 'min(42rem, calc(100vw - 2rem))' }" :mask-closable="!busy" :closable="!busy" :close-on-esc="!busy && !showFeedbackHelp" @update:show="emit('update:show', $event)")
+  template(v-if="creatingFeedback" #header)
+    .feedback-heading
+      span Новая заявка
+      NTooltip(v-model:show="showFeedbackHelp" trigger="click" placement="bottom")
+        template(#trigger)
+          button.feedback-info(type="button" aria-label="Как составить заявку" :aria-expanded="showFeedbackHelp" :aria-describedby="showFeedbackHelp ? 'feedback-help' : undefined" @keydown.esc.stop="showFeedbackHelp = false")
+            Icon(name="info")
+        #feedback-help(role="tooltip") Опишите в заявке одну небольшую задачу. Так мы сможем быстрее её выполнить и закрыть заявку.
   form.editor-form(@submit.prevent="save")
     NAlert(v-if="error" type="error" :show-icon="false") {{ error }}
     NFormItem(:label="isUser ? 'Имя и фамилия' : 'Название'" required)
@@ -188,19 +219,23 @@ NModal(:show="show" preset="card" :title="entity ? 'Редактировать �
           NInput(v-model:value="form.username" :disabled="busy" placeholder="@username" aria-label="Логин Telegram")
       NFormItem(v-if="usernameChanged" label="Причина изменения логина Telegram" required)
         NInput(v-model:value="form.usernameChangeComment" type="textarea" :rows="2" :maxlength="1000" :disabled="busy" aria-label="Причина изменения логина Telegram" :input-props="{ required: true }")
-    NFormItem(:label="isUser ? 'О себе' : 'Краткое описание'")
+    NFormItem(v-if="!creatingFeedback" :label="isUser ? 'О себе' : 'Краткое описание'")
       NInput(v-model:value="form.description" type="textarea" :rows="3" :maxlength="5000")
     template(v-if="!isUser")
-      .editor-columns(v-if="resource !== 'books'")
+      template(v-if="resource === 'feedback'")
+        NFormItem(label="Раздел")
+          NSelect.feedback-section(v-model:value="form.category" :options="sectionOptions" aria-label="Раздел" placeholder="Выберите раздел" :virtual-scroll="false")
         NFormItem(v-if="canSetStatus" label="Статус")
-          FeedbackStatusButtons(v-if="resource === 'feedback'" :status="form.status" :busy="busy" show-current @select="form.status = $event")
-          NSelect(v-else v-model:value="form.status" :options="statusOptions")
+          FeedbackStatusButtons(:status="form.status" :busy="busy" show-current @select="form.status = $event")
+      .editor-columns(v-else-if="resource !== 'books'")
+        NFormItem(v-if="canSetStatus" label="Статус")
+          NSelect(v-model:value="form.status" :options="statusOptions")
         NFormItem(label="Категория")
           NSelect(v-if="categoryOptions.length" :value="form.category" :options="categoryOptions" @update:value="changeCategory")
           NInput(v-else v-model:value="form.category" placeholder="Например, развитие")
       NFormItem(v-if="resource !== 'books'" label="Подробный текст")
         NInput(v-model:value="form.content" type="textarea" :rows="5" :maxlength="20000")
-    NFormItem(label="Теги")
+    NFormItem(v-if="!creatingFeedback" label="Теги")
       SearchSelect(v-model:value="form.tagIds" :options="tagOptions" multiple placeholder="Выберите теги сообщества")
     template(v-if="hasLocation")
       CountryCityEditor(v-if="isUser && show" :model-value="form.location" :disabled="busy" @update:model-value="selectProfileLocation")
@@ -255,6 +290,10 @@ NModal(:show="show" preset="card" :title="entity ? 'Редактировать �
 </template>
 
 <style scoped>
+.feedback-heading { display: flex; align-items: center; gap: .4rem; }
+.feedback-info { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: var(--control-radius); color: var(--accent); background: transparent; font-size: 1.05rem; cursor: pointer; }
+.feedback-info:focus-visible { outline: 2px solid var(--accent); }
+#feedback-help { width: min(18rem, 100vw - 5rem); font-size: .85rem; line-height: 1.55; white-space: normal; }
 .editor-form { display: grid; gap: .25rem; }
 .editor-form :deep(.n-form-item) { margin: 0; }
 .editor-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
