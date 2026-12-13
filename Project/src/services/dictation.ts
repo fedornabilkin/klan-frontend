@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref } from 'vue';
-import { createSpeechBuffer, joinSpeech } from '@/domain/dictation';
+import { appendDictation, createSpeechBuffer, finishSentence } from '@/domain/dictation';
 
 interface Recognition {
   lang: string;
@@ -34,8 +34,12 @@ export function useDictation() {
   let timer: number | undefined;
   let emptyEnds = 0;
   let needsReview = false;
+  let manualStop = false;
 
   function finish(message = '') {
+    // Wait for the last recognition result, including a possible fallback.
+    if (manualStop) text.value = finishSentence(text.value);
+    manualStop = false;
     window.clearTimeout(timer);
     session = undefined;
     listening.value = stopping.value = pending.value = restarting.value = false;
@@ -61,14 +65,14 @@ export function useDictation() {
       if (session?.mic !== recognition) return;
       buffer.update(results, resultIndex);
       pending.value = buffer.pending;
-      text.value = joinSpeech(previous, buffer.confirmed);
+      text.value = appendDictation(previous, buffer.confirmed);
     };
 
     function complete(message = '') {
       if (session?.mic !== recognition) return;
       session = undefined;
       needsReview ||= buffer.pending;
-      text.value = joinSpeech(previous, buffer.draft);
+      text.value = appendDictation(previous, buffer.draft);
       pending.value = false;
       if (message || stopping.value || document.hidden) {
         return finish(message || (text.value ? '' : errors['no-speech']));
@@ -110,7 +114,10 @@ export function useDictation() {
 
   function toggle() {
     if (!Speech) return;
-    if (listening.value) return stop();
+    if (listening.value) {
+      manualStop = true;
+      return stop();
+    }
     emptyEnds = 0;
     needsReview = false;
     error.value = '';

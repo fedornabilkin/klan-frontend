@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSpeechBuffer } from './dictation';
+import { appendDictation, createSpeechBuffer, finishSentence } from './dictation';
 
 const part = (transcript: string, isFinal = true) => ({ 0: { transcript }, isFinal });
 describe('dictation buffer', () => {
@@ -69,5 +69,17 @@ describe('dictation buffer', () => {
     expect(b.draft).toBe('Всё, готово!');
     b.update([part('Все'), part('пришли')]);
     expect(b.confirmed).toBe('Все пришли');
+  });
+});
+
+describe('dictated sentences', () => {
+  it.each(['', 'Готово.', 'Готово!', 'Готово?', 'Готово…', 'Готово...', '«Готово?»'])('preserves %s without an extra dot', value => {
+    expect(finishSentence(value)).toBe(value);
+  });
+
+  it('handles a trailing comma, opening quotes and a numeric start', () => {
+    expect(finishSentence('Я вернулся, ')).toBe('Я вернулся.');
+    expect(appendDictation('Я вернулся.', '«ещё раз»')).toBe('Я вернулся. «Ещё раз»');
+    expect(appendDictation('Сколько?', '5 минут')).toBe('Сколько? 5 минут');
   });
 });

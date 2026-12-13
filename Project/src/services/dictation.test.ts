@@ -32,6 +32,36 @@ afterEach(() => {
 });
 
 describe('voice note draft', () => {
+  it('punctuates a manual stop and capitalizes the next utterance as soon as it appears', () => {
+    const d = useDictation();
+    d.toggle();
+    mic.say(['утром была тренировка', true]);
+    d.toggle();
+    mic.onend();
+    expect(d.text.value).toBe('Утром была тренировка.');
+    d.toggle();
+    mic.say(['вечером', true]);
+    expect(d.text.value).toBe('Утром была тренировка. Вечером');
+    d.toggle();
+    mic.say(['вечером', true], ['гулял', true]);
+    mic.onend();
+    expect(d.text.value).toBe('Утром была тренировка. Вечером гулял.');
+  });
+
+  it('ends a sentence when the user stops between automatic restarts', () => {
+    const d = useDictation();
+    d.toggle();
+    mic.say(['отлично!', true]);
+    mic.onend();
+    d.toggle();
+    expect(d.text.value).toBe('Отлично!');
+    d.toggle();
+    mic.say(['продолжим', false]);
+    mic.onend();
+    d.toggle();
+    expect(d.text.value).toBe('Отлично! Продолжим.');
+  });
+
   it('withholds interim words and accepts a correction during stop', () => {
     const d = useDictation();
     d.toggle();
@@ -41,7 +71,7 @@ describe('voice note draft', () => {
     d.toggle();
     mic.say(['Утром', true], ['зарядка', true]);
     mic.onend();
-    expect(d.text.value).toBe('Утром зарядка');
+    expect(d.text.value).toBe('Утром зарядка.');
     expect(d.error.value).toBe('');
     expect(d.listening.value).toBe(false);
   });
@@ -53,7 +83,7 @@ describe('voice note draft', () => {
     d.toggle();
     mic.onresult({ resultIndex: 1, results: [{ 0: { transcript: 'Утром' }, isFinal: true }] });
     mic.onend();
-    expect(d.text.value).toBe('Утром зарядка');
+    expect(d.text.value).toBe('Утром зарядка.');
     expect(d.error.value).toContain('Проверьте');
   });
 
@@ -72,7 +102,7 @@ describe('voice note draft', () => {
     expect(d.listening.value).toBe(true);
     d.toggle();
     mic.onend();
-    expect(d.text.value).toBe('Бег Бег');
+    expect(d.text.value).toBe('Бег Бег.');
     expect(d.error.value).toBe('');
   });
 
@@ -84,7 +114,7 @@ describe('voice note draft', () => {
     vi.advanceTimersByTime(5100);
     expect(mic.abort).toHaveBeenCalledOnce();
     expect(d.listening.value).toBe(false);
-    expect(d.text.value).toBe('Черновик');
+    expect(d.text.value).toBe('Черновик.');
   });
 
   it('resumes on a browser pause and keeps the new phrase after the old one', () => {
@@ -100,7 +130,7 @@ describe('voice note draft', () => {
     mic.say(['второй отрезок', true]);
     d.toggle();
     mic.onend();
-    expect(d.text.value).toBe('Первый отрезок второй отрезок');
+    expect(d.text.value).toBe('Первый отрезок второй отрезок.');
     expect(d.listening.value).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
   });

@@ -3,9 +3,23 @@ interface Phrase {
   readonly 0?: { readonly transcript: string };
 }
 
-export function joinSpeech(before: string, after: string) {
+function joinSpeech(before: string, after: string) {
   if (!before || !after) return before || after;
   return before + (/^[.,!?…;:]/u.test(after) ? '' : ' ') + after;
+}
+
+const sentenceEnd = /[.!?…]["'»”’)\]]*$/u;
+
+export function finishSentence(value: string) {
+  const phrase = value.replace(/[\s,;:]+$/u, '');
+  return !phrase || sentenceEnd.test(phrase) ? phrase : phrase + '.';
+}
+
+export function appendDictation(before: string, after: string) {
+  const phrase = !before || sentenceEnd.test(before)
+    ? after.replace(/[\p{L}\p{N}]/u, first => first.toUpperCase())
+    : after;
+  return joinSpeech(before, phrase);
 }
 
 function clean(result: Phrase) {
