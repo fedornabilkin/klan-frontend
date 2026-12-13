@@ -174,26 +174,24 @@ section.checklist
             input(:key="revision" :type="item.unit === 'fact' ? 'checkbox' : 'number'" min="0" step="1" :aria-label="item.name + ' ' + day" :checked="marks.get(item.id + day) === true" :value="marks.get(item.id + day) ?? ''" :disabled="busy" @change="change(item, day, $event)")
   h2 Позиции Клана
   p.hint Рейтинг по числу участников
-  table.ranking(v-if="loaded && items.length")
+  table.ranking(v-if="loaded && items.length" aria-label="Рейтинг позиций Клана")
     thead
       tr
-        th(scope="col") Позиция
         th(scope="col") Участники
+        th(scope="col") Позиция
         th(scope="col") Действия
     tbody
       tr(v-for="item in items" :key="item.id")
+        td
+          span.badge(:aria-label="'Участников: ' + item.count") {{ item.count }}
         th(scope="row") {{ item.name }}
           small {{ units[item.unit] }}
         td
-          span.badge(:aria-label="'Участников: ' + item.count") {{ item.count }}
-        td
-          NButton(:disabled="busy" :aria-pressed="item.mine" :aria-label="(item.mine ? 'Убрать из списка: ' : 'Добавить себе: ') + item.name" @click="toggleMembership(item)")
-            template(#icon)
-              Icon(:name="item.mine ? 'minus' : 'plus'")
-            | {{ item.mine ? 'Убрать из списка' : 'Добавить себе' }}
-          NButton(v-if="item.editable" :aria-label="'Изменить ' + item.name" data-tooltip="Изменить" :disabled="busy" @click="edit(item)")
-            template(#icon)
+          .item-actions
+            button(v-if="item.editable" type="button" :aria-label="'Изменить ' + item.name" data-tooltip="Изменить" :disabled="busy" @click="edit(item)")
               Icon(name="pen")
+            button.membership(type="button" :disabled="busy" :aria-pressed="item.mine" :aria-label="(item.mine ? 'Убрать из списка: ' : 'Добавить себе: ') + item.name" :data-tooltip="item.mine ? 'Убрать из списка' : 'Добавить себе'" @click="toggleMembership(item)")
+              Icon(:name="item.mine ? 'minus' : 'plus'")
   p(v-else-if="loaded") В сообществе пока нет позиций.
 </template>
 
@@ -227,11 +225,42 @@ thead th { font-size: .76rem; color: var(--muted) }
 .today { background: var(--accent-soft) }
 [aria-current=date] { background: var(--accent); color: var(--bg) }
 small { display: block; font-weight: 500; color: var(--muted); margin-top: .2rem }
-.badge { display: inline-block; border-radius: 1rem; background: var(--accent-soft); color: var(--accent-hover); padding: .2rem .7rem }
 .ranking { border-radius: var(--radius); overflow: hidden }
-.ranking td:nth-child(2) { text-align: center }
-.ranking td:last-child, .ranking th:last-child { text-align: right }
-.ranking :deep(.n-button) { margin: .2rem 0 .2rem .4rem }
+.ranking tr > :first-child { width: 1%; white-space: nowrap; text-align: center }
+.ranking tr > :last-child { width: 1%; text-align: right }
+.ranking tbody th { padding: .5rem 0; line-height: 1.25; vertical-align: top }
+.ranking small { margin-top: .1rem }
+.ranking td { vertical-align: top; padding: .125rem .5rem }
+.ranking td:first-child { padding-top: .75rem }
+.badge {
+  display: inline-block;
+  min-width: 2rem;
+  padding: .2rem .4rem;
+  border-radius: var(--control-radius);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.item-actions { display: flex; justify-content: flex-end; width: max-content; margin-left: auto }
+.item-actions button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.item-actions .membership { color: var(--accent); font-size: 1.1rem }
+.membership[aria-pressed=true] { color: var(--text) }
+.item-actions button:hover:enabled { background: var(--surface-raised) }
+.item-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+.item-actions button:disabled { opacity: .5; cursor: default }
 .choices { flex-basis: 100%; display: flex; gap: .5rem; flex-wrap: wrap; min-width: 0 }
 .choice, .priority {
   display: inline-flex;
@@ -272,10 +301,6 @@ small { display: block; font-weight: 500; color: var(--muted); margin-top: .2rem
   form { display: grid; grid-template-columns: minmax(0, 1fr) auto }
   form label:first-child { grid-column: 1 / -1 }
   .ranking thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden }
-  .ranking, .ranking tbody { display: block }
-  .ranking tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: .7rem; border-bottom: 1px solid var(--border) }
-  .ranking td, .ranking th { border: 0; padding: .25rem }
-  .ranking td:last-child { grid-column: 1 / -1; text-align: left; color: var(--muted) }
-  .ranking :deep(.n-button) { margin: .25rem .4rem 0 0 }
+  .ranking td:last-child { padding-inline: .2rem }
 }
 </style>
