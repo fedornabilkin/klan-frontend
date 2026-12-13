@@ -1,5 +1,6 @@
-import { onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { appendDictation, createSpeechBuffer, finishSentence } from '@/domain/dictation';
+import { limitDraft, noteLimit } from '@/domain/notes';
 
 interface Recognition {
   lang: string;
@@ -25,6 +26,8 @@ export function useDictation() {
   const browser = window as Window & { SpeechRecognition?: Constructor; webkitSpeechRecognition?: Constructor };
   const Speech = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
   const text = ref('');
+  const count = computed(() => Array.from(text.value).length);
+  const full = computed(() => count.value >= noteLimit);
   const error = ref('');
   const listening = ref(false);
   const stopping = ref(false);
@@ -38,7 +41,7 @@ export function useDictation() {
 
   function finish(message = '') {
     // Wait for the last recognition result, including a possible fallback.
-    if (manualStop) text.value = finishSentence(text.value);
+    if (manualStop && !full.value) text.value = finishSentence(text.value);
     manualStop = false;
     window.clearTimeout(timer);
     session = undefined;
@@ -65,16 +68,21 @@ export function useDictation() {
       if (session?.mic !== recognition) return;
       buffer.update(results, resultIndex);
       pending.value = buffer.pending;
-      text.value = appendDictation(previous, buffer.confirmed);
+      text.value = limitDraft(appendDictation(previous, buffer.confirmed));
+      if (full.value) {
+        // Detach first so a delayed result or end cannot restart the microphone.
+        finish();
+        recognition.abort();
+      }
     };
 
     function complete(message = '') {
       if (session?.mic !== recognition) return;
       session = undefined;
       needsReview ||= buffer.pending;
-      text.value = appendDictation(previous, buffer.draft);
+      text.value = limitDraft(appendDictation(previous, buffer.draft));
       pending.value = false;
-      if (message || stopping.value || document.hidden) {
+      if (full.value || message || stopping.value || document.hidden) {
         return finish(message || (text.value ? '' : errors['no-speech']));
       }
 
@@ -113,7 +121,7 @@ export function useDictation() {
   }
 
   function toggle() {
-    if (!Speech) return;
+    if (!Speech || full.value) return;
     if (listening.value) {
       manualStop = true;
       return stop();
@@ -137,5 +145,5 @@ export function useDictation() {
     finish();
     current?.mic.abort();
   });
-  return { supported: !!Speech, text, listening, stopping, pending, restarting, error, toggle };
+  return { supported: !!Speech, text, count, full, listening, stopping, pending, restarting, error, toggle };
 }

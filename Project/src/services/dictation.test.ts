@@ -167,3 +167,40 @@ describe('voice note draft', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe('note length limit', () => {
+  it('stops dictation when full and ignores delayed recognition events', () => {
+    const d = useDictation();
+    d.toggle();
+    const first = mic;
+    first.say(['А'.repeat(5010), true]);
+    expect(d.text.value).toBe('А'.repeat(5000));
+    expect(d.count.value).toBe(5000);
+    expect(d.listening.value).toBe(false);
+    expect(first.abort).toHaveBeenCalledOnce();
+    first.say(['ещё слова', true]);
+    first.onend();
+    d.toggle();
+    expect(mic).toBe(first);
+    expect(vi.getTimerCount()).toBe(0);
+    d.text.value = '';
+    d.toggle();
+    expect(mic).not.toBe(first);
+  });
+
+  it('keeps final punctuation and stop fallbacks inside the limit', () => {
+    const d = useDictation();
+    d.toggle();
+    mic.say(['Я'.repeat(4999), true]);
+    d.toggle();
+    mic.onend();
+    expect(d.text.value).toBe('Я'.repeat(4999) + '.');
+    d.text.value = '';
+    d.toggle();
+    mic.say(['А'.repeat(5001), false]);
+    d.toggle();
+    mic.onend();
+    expect(d.count.value).toBe(5000);
+    expect(d.text.value).toBe('А'.repeat(5000));
+  });
+});
