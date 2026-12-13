@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import Icon from '@/components/ui/Icon.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { api, errorMessage } from '@/services/api'
@@ -15,7 +15,7 @@ const busy = ref(false)
 const loaded = ref(false)
 const error = ref('')
 const field = ref<HTMLTextAreaElement>()
-const { supported, text, listening, stopping, error: speechError, toggle } = useDictation()
+const { supported, text, listening, stopping, pending, restarting, error: speechError, toggle } = useDictation()
 const timestamp = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
 function localDate(iso: string) {
   const d = new Date(iso)
@@ -23,9 +23,15 @@ function localDate(iso: string) {
 }
 const visible = computed(() => notes.value.filter(note =>
   (status.value === 'all' || status.value === note.status) && (!date.value || date.value === localDate(note.createdAt))))
-watch(text, () => {
-  if (field.value) field.value.scrollTop = field.value.scrollHeight
-}, { flush: 'post' })
+const micStatus = computed(() => stopping.value ? 'Завершаем…' : restarting.value ? 'Пауза…' : pending.value ? 'Распознаю…' : 'Слушаю…')
+watch(text, async value => {
+  const el = field.value
+  if (!el) return
+  const top = el.scrollTop
+  const follow = el.scrollHeight - el.clientHeight - top <= 4
+  await nextTick()
+  if (field.value === el) el.scrollTop = !value ? 0 : follow ? el.scrollHeight : top
+})
 
 async function perform(action: () => Promise<void>) {
   if (busy.value) return
@@ -64,10 +70,10 @@ onMounted(load)
 section.notes
   PageHeader(title="Заметки" description="Тренируйте разговорную речь. Расскажите вслух о своём дне, затем перечитайте текст и попробуйте выразить мысль точнее.")
   .panel
-    .row
+    .row.dictation-title
       label(for="dictation") Новая заметка
-      small.live(role="status" v-if="listening") {{ stopping ? 'Завершаем…' : 'Слушаю…' }}
-    textarea#dictation(ref="field" rows="5" readonly inputmode="none" :value="text" placeholder="Здесь появится текст вашей речи" :class="{ listening }")
+      small.live(role="status") {{ listening ? micStatus : '' }}
+    textarea#dictation(ref="field" rows="5" readonly inputmode="none" :value="text" placeholder="Текст появится по фразам. Делайте короткие паузы." :class="{ listening }")
     .actions(v-if="supported")
       button.primary(type="button" :disabled="busy || stopping" @click="toggle")
         Icon(:name="listening ? 'stop' : 'microphone'")
@@ -75,7 +81,7 @@ section.notes
       button(type="button" :disabled="!text || listening || busy || !loaded || text.length > 20000" @click="save") Сохранить
       button(v-if="text && !listening" type="button" aria-label="Очистить черновик" :disabled="busy" @click="text = speechError = ''")
         Icon(name="trash")
-    small(v-if="supported") Клан сохраняет только текст. Браузер может отправлять звук своему сервису распознавания речи.
+    small(v-if="supported") После паузы диктовка может продолжиться автоматически. Клан сохраняет только текст. Браузер может отправлять звук своему сервису распознавания речи.
     small(v-else) Здесь диктовка недоступна. Откройте Клан в браузере с поддержкой распознавания речи.
     p.warning(v-if="speechError" role="alert") {{ speechError }}
     p.warning(v-if="text.length > 20000" role="alert") Заметка длиннее 20 000 символов. Запишите её короче.
@@ -103,6 +109,8 @@ section.notes
 .panel { padding: clamp(.85rem, 3vw, 1.4rem); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin-bottom: 1rem }
 .row, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem }
 .row { justify-content: space-between }
+.dictation-title { min-height: 1.65rem; flex-wrap: nowrap }
+.dictation-title .live { margin: 0; white-space: nowrap }
 label { font-weight: 700 }
 textarea, button, input { font: inherit; color: var(--text); background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--control-radius) }
 textarea { display: block; width: 100%; margin: .8rem 0; resize: vertical; font-size: 1rem; padding: .8rem; background: #111 }

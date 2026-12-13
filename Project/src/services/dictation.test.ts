@@ -22,7 +22,8 @@ class FakeRecognition {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal('window', { webkitSpeechRecognition: FakeRecognition, setTimeout, clearTimeout });
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false }));
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { webkitSpeechRecognition: FakeRecognition, setTimeout, clearTimeout }));
 });
 afterEach(() => {
   unmount.run();
@@ -31,11 +32,12 @@ afterEach(() => {
 });
 
 describe('voice note draft', () => {
-  it('updates the preview in place, accepting a correction during stop', () => {
+  it('withholds interim words and accepts a correction during stop', () => {
     const d = useDictation();
     d.toggle();
     mic.say(['Утром', true], ['забег', false]);
-    expect(d.text.value).toBe('Утром забег');
+    expect(d.text.value).toBe('Утром');
+    expect(d.pending.value).toBe(true);
     d.toggle();
     mic.say(['Утром', true], ['зарядка', true]);
     mic.onend();
@@ -68,6 +70,7 @@ describe('voice note draft', () => {
     old.say(['устаревший ответ', true]);
     old.onend();
     expect(d.listening.value).toBe(true);
+    d.toggle();
     mic.onend();
     expect(d.text.value).toBe('Бег Бег');
     expect(d.error.value).toBe('');
@@ -82,5 +85,55 @@ describe('voice note draft', () => {
     expect(mic.abort).toHaveBeenCalledOnce();
     expect(d.listening.value).toBe(false);
     expect(d.text.value).toBe('Черновик');
+  });
+
+  it('resumes on a browser pause and keeps the new phrase after the old one', () => {
+    const d = useDictation();
+    d.toggle();
+    const first = mic;
+    first.say(['Первый отрезок', true]);
+    first.onend();
+    expect(d.listening.value).toBe(true);
+    vi.advanceTimersByTime(250);
+    expect(mic).not.toBe(first);
+    first.say(['Запоздалый результат', true]);
+    mic.say(['второй отрезок', true]);
+    d.toggle();
+    mic.onend();
+    expect(d.text.value).toBe('Первый отрезок второй отрезок');
+    expect(d.listening.value).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(['stop', 'hide', 'unmount'])('cancels a scheduled restart on %s', reason => {
+    const d = useDictation();
+    d.toggle();
+    const original = mic;
+    mic.onend();
+    if (reason === 'stop') d.toggle();
+    if (reason === 'unmount') unmount.run();
+    if (reason === 'hide') {
+      Object.assign(document, { hidden: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+    vi.advanceTimersByTime(6000);
+    expect(mic).toBe(original);
+    expect(d.listening.value).toBe(false);
+  });
+
+  it('does not repeatedly reopen the microphone after silence or permission denial', () => {
+    const d = useDictation();
+    d.toggle();
+    for (let i = 0; i < 2; i++) {
+      mic.onerror({ error: 'no-speech' });
+      mic.onend();
+      vi.advanceTimersByTime(500);
+    }
+    expect(d.listening.value).toBe(false);
+    d.toggle();
+    mic.onerror({ error: 'not-allowed' });
+    mic.onend();
+    expect(d.listening.value).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

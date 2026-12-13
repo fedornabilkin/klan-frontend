@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref } from 'vue';
-import { joinSpeech, readSpeech } from '@/domain/dictation';
+import { createSpeechBuffer, joinSpeech } from '@/domain/dictation';
 
 interface Recognition {
   lang: string;
@@ -24,75 +24,111 @@ const errors: Record<string, string> = {
 export function useDictation() {
   const browser = window as Window & { SpeechRecognition?: Constructor; webkitSpeechRecognition?: Constructor };
   const Speech = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-  let session: Recognition | undefined;
   const text = ref('');
-  let stopTimer: number | undefined;
   const error = ref('');
   const listening = ref(false);
   const stopping = ref(false);
+  const pending = ref(false);
+  const restarting = ref(false);
+  let session: { mic: Recognition; complete: (message?: string) => void } | undefined;
+  let timer: number | undefined;
+  let emptyEnds = 0;
+  let needsReview = false;
 
-  function finish() {
+  function finish(message = '') {
+    window.clearTimeout(timer);
     session = undefined;
-    listening.value = stopping.value = false;
-    window.clearTimeout(stopTimer);
+    listening.value = stopping.value = pending.value = restarting.value = false;
+    error.value = needsReview ? (message + ' Проверьте последние слова перед сохранением.').trim() : message;
   }
-  function toggle() {
-    if (!Speech || stopping.value) return;
+
+  function start() {
+    if (!Speech || !listening.value || document.hidden) return finish();
+    restarting.value = false;
+    const previous = text.value;
+    const buffer = createSpeechBuffer();
+    let recognition: Recognition;
     try {
-      if (session) {
-        stopping.value = true;
-        const current = session;
-        stopTimer = window.setTimeout(() => {
-          if (session !== current) return;
-          finish();
-          error.value = 'Браузер не завершил распознавание. Проверьте последние слова.';
-          current.abort();
-        }, 5000);
-        current.stop();
-        return;
+      recognition = new Speech();
+    } catch {
+      return finish('Браузер не смог запустить диктовку.');
+    }
+    session = { mic: recognition, complete };
+    recognition.lang = 'ru-RU';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onresult = ({ results, resultIndex }) => {
+      if (session?.mic !== recognition) return;
+      buffer.update(results, resultIndex);
+      pending.value = buffer.pending;
+      text.value = joinSpeech(previous, buffer.confirmed);
+    };
+
+    function complete(message = '') {
+      if (session?.mic !== recognition) return;
+      session = undefined;
+      needsReview ||= buffer.pending;
+      text.value = joinSpeech(previous, buffer.draft);
+      pending.value = false;
+      if (message || stopping.value || document.hidden) {
+        return finish(message || (text.value ? '' : errors['no-speech']));
       }
-      error.value = '';
-      const previous = text.value;
-      const recognition = session = new Speech();
-      recognition.lang = 'ru-RU';
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      let interim = false;
-      recognition.onresult = ({ results, resultIndex }) => {
-        if (session !== recognition) return;
-        // Some engines retract the outstanding preview while stop() is pending.
-        // Leave it visible until we receive an actual replacement.
-        if (stopping.value && interim && resultIndex === results.length) return;
-        const update = readSpeech(results);
-        // Keep the last visible draft if the browser ends with an empty result.
-        if (!update.phrase) return;
-        interim = update.interim;
-        text.value = joinSpeech(previous, update.phrase);
-      };
-      function complete(message = '') {
-        if (session !== recognition) return;
-        if (interim) message = (message + ' Проверьте последние слова перед сохранением.').trim();
-        error.value = message || (previous === text.value ? errors['no-speech']! : '');
-        finish();
-      }
-      recognition.onend = () => complete();
-      recognition.onerror = event => {
-        if (event.error === 'no-speech') complete();
-        else complete(errors[event.error] ?? 'Не удалось распознать речь. Попробуйте ещё раз.');
-      };
-      listening.value = true;
+
+      // A pause can end recognition even in continuous mode. Only resume
+      // while the user is still dictating, and bound retries in silence.
+      emptyEnds = buffer.draft ? 0 : emptyEnds + 1;
+      if (emptyEnds > 1) return finish(text.value ? 'Пауза. Нажмите «Продолжить», чтобы диктовать дальше.' : errors['no-speech']);
+      restarting.value = true;
+      timer = window.setTimeout(start, 200);
+    }
+
+    recognition.onend = () => complete();
+    recognition.onerror = ({ error: code }) => {
+      if (code === 'no-speech') complete();
+      else complete(errors[code] ?? 'Диктовка прервалась. Проверьте доступ к микрофону.');
+    };
+    try {
       recognition.start();
     } catch {
-      const current = session;
-      finish();
-      current?.abort();
-      error.value = 'Не удалось запустить диктовку. Проверьте доступ к микрофону.';
+      finish('Не удалось запустить диктовку. Проверьте доступ к микрофону.');
     }
   }
+
+  function stop() {
+    if (stopping.value || !listening.value) return;
+    if (!session) return finish();
+    stopping.value = true;
+    const current = session;
+    function timeout() {
+      if (session !== current) return;
+      current.complete('Браузер не завершил распознавание.');
+      current.mic.abort();
+    }
+    timer = window.setTimeout(timeout, 5000);
+    try { current.mic.stop(); } catch { timeout(); }
+  }
+
+  function toggle() {
+    if (!Speech) return;
+    if (listening.value) return stop();
+    emptyEnds = 0;
+    needsReview = false;
+    error.value = '';
+    listening.value = true;
+    start();
+  }
+
+  function onVisibilityChange() {
+    if (document.hidden) stop();
+  }
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('pagehide', stop);
   onBeforeUnmount(() => {
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('pagehide', stop);
     const current = session;
     finish();
-    current?.abort();
+    current?.mic.abort();
   });
-  return { supported: !!Speech, text, listening, stopping, error, toggle };
+  return { supported: !!Speech, text, listening, stopping, pending, restarting, error, toggle };
 }

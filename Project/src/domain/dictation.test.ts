@@ -1,30 +1,73 @@
 import { describe, expect, it } from 'vitest';
-import { readSpeech } from './dictation';
+import { createSpeechBuffer } from './dictation';
 
 const part = (transcript: string, isFinal = true) => ({ 0: { transcript }, isFinal });
-describe('dictation snapshots', () => {
-  it('collapses progressively extended hypotheses and duplicate final results', () => {
+describe('dictation buffer', () => {
+  it('only appends confirmed text, despite interim corrections, retractions and rewrites', () => {
+    const b = createSpeechBuffer();
+    b.update([part('Утром зарядка'), part('вечером приду', false)]);
+    expect(b.confirmed).toBe('Утром зарядка');
+    b.update([part('Утром зарядка'), part('приду вечером', false)], 1);
+    expect(b.confirmed).toBe('Утром зарядка');
+    b.update([part('Утром зарядка')], 1);
+    expect(b.draft).toBe('Утром зарядка приду вечером');
+    b.update([part('зарядка утром'), part('потом работа')], 1);
+    expect(b.confirmed).toBe('Утром зарядка потом работа');
+    b.update([part('потом работа'), part('зарядка утром')]);
+    expect(b.confirmed).toBe('Утром зарядка потом работа');
+    expect(b.pending).toBe(false);
+  });
+
+  it('handles progressively extended final results without repeated phrases', () => {
+    const b = createSpeechBuffer();
     const results = ['Сегодня', 'сегодня бегал', 'Сегодня бегал в парке', 'Сегодня бегал в парке.'];
-    expect(readSpeech(results.map(s => part(s)))).toEqual({ phrase: 'Сегодня бегал в парке.', interim: false });
+    for (let i = 0; i < results.length; i++) {
+      b.update(results.slice(0, i+1).map(s => part(s)), i);
+      expect(b.confirmed.toLowerCase()).toBe(results[i].toLowerCase());
+    }
+    b.update(results.map(s => part(s)));
+    expect(b.confirmed).toBe('Сегодня бегал в парке.');
   });
 
-  it('replaces an incomplete interim word when the browser appends its completion', () => {
-    expect(readSpeech([part('Сего', false), part('Сегодня тренировка')]).phrase).toBe('Сегодня тренировка');
+  it('accepts a single new phrase without losing the previous one', () => {
+    const b = createSpeechBuffer();
+    b.update([part('Сначала тренировка')]);
+    b.update([part('потом')]);
+    b.update([part('потом отдых')]);
+    b.update([part('потом отдых')]);
+    expect(b.confirmed).toBe('Сначала тренировка потом отдых');
   });
 
-  it('keeps earlier phrases when only the last one is revised', () => {
-    const results = [part('Утром зарядка'), part('потом'), part(' потом  работа', false)];
-    expect(readSpeech(results)).toEqual({ phrase: 'Утром зарядка потом работа', interim: true });
-    expect(readSpeech([...results, part('Утром зарядка, потом работа.')]).phrase).toBe('Утром зарядка, потом работа.');
+  it('handles a fresh result list after several earlier confirmed phrases', () => {
+    const b = createSpeechBuffer();
+    b.update([part('Раз'), part('два')]);
+    b.update([part('три')]);
+    b.update([part('три'), part('четыре')], 1);
+    expect(b.confirmed).toBe('Раз два три четыре');
   });
 
-  it('keeps intentional repetition inside speech and separate sentences', () => {
-    expect(readSpeech([part('Да да, это дом'), part('домой пора')]).phrase).toBe('Да да, это дом домой пора');
-    expect(readSpeech([part('Я бегу.'), part('Я бегу быстро.')]).phrase).toBe('Я бегу. Я бегу быстро.');
+  it('keeps the most recent unfinished phrase as a fallback without exposing it live', () => {
+    const b = createSpeechBuffer();
+    b.update([part('Сего', false), part('Сегодня тренировка')]);
+    expect(b.confirmed).toBe('');
+    expect(b.draft).toBe('Сегодня тренировка');
+    b.update([part('Сегодня бег', true)]);
+    expect(b.draft).toBe('Сегодня бег');
+    expect(b.pending).toBe(false);
   });
 
-  it('keeps the original order and does not add a space before punctuation', () => {
-    const results = [part('Всё', false), part(' ,'), part('готово'), part('!')];
-    expect(readSpeech(results).phrase).toBe('Всё, готово!');
+  it('keeps intentional repetition, separate sentences and punctuation', () => {
+    const b = createSpeechBuffer();
+    b.update(['Да да, это дом', 'домой пора.', 'Я бегу.', 'Я бегу быстро', '!'].map(s => part(s)));
+    expect(b.confirmed).toBe('Да да, это дом домой пора. Я бегу. Я бегу быстро!');
+  });
+
+  it('does not expose a later result before an unresolved earlier one', () => {
+    const b = createSpeechBuffer();
+    b.update([part('Всё', false), part(' ,'), part('готово'), part('!')]);
+    expect(b.confirmed).toBe('');
+    expect(b.draft).toBe('Всё, готово!');
+    b.update([part('Все'), part('пришли')]);
+    expect(b.confirmed).toBe('Все пришли');
   });
 });
