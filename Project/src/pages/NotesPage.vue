@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { NTooltip } from 'naive-ui'
 import Icon from '@/components/ui/Icon.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { api, errorMessage } from '@/services/api'
@@ -81,20 +82,23 @@ section.notes
   .panel
     .row.dictation-title
       label(for="dictation") Новая заметка
-      button.info(type="button" aria-label="Как работает диктовка" :aria-expanded="showHelp" aria-controls="dictation-help" @click="showHelp = !showHelp")
-        Icon(name="info")
-    small#dictation-help(v-show="showHelp") Делайте короткие паузы между фразами. После паузы диктовка может продолжиться автоматически. Клан сохраняет только текст. Браузер может отправлять звук своему сервису распознавания речи.
+      span.live.mic-status(role="status") {{ listening ? micStatus : '' }}
+      NTooltip(v-model:show="showHelp" trigger="click" placement="top-end")
+        template(#trigger)
+          button.info(type="button" aria-label="Как работает диктовка" :aria-expanded="showHelp" :aria-describedby="showHelp ? 'dictation-help' : undefined" @keydown.esc="showHelp = false")
+            Icon(name="info")
+        #dictation-help(role="tooltip") Делайте короткие паузы между фразами. После паузы диктовка может продолжиться автоматически. Клан сохраняет только текст. Браузер может отправлять звук своему сервису распознавания речи.
     textarea#dictation(ref="field" rows="5" readonly inputmode="none" :value="text" placeholder="Здесь появится текст заметки" :class="{ listening }")
-    .row.draft-status
-      span.live(role="status") {{ listening ? micStatus : '' }}
-      span(:class="{ live: full }" aria-label="Количество символов") {{ count }} / {{ noteLimit }}
     .actions.dictation-actions(v-if="supported")
       button.primary(type="button" :disabled="busy || stopping || full" @click="toggle")
         Icon(:name="listening ? 'stop' : 'microphone'")
         | {{ listening ? 'Остановить' : text ? 'Продолжить' : 'Диктовать' }}
-      button(type="button" :disabled="!text || listening || busy || !loaded" @click="save") Сохранить
+      button.save(type="button" aria-label="Сохранить" :disabled="!text || listening || busy || !loaded" @click="save")
+        Icon(name="save")
+        span Сохранить
       button(v-if="text && !listening" type="button" aria-label="Очистить черновик" :disabled="busy" @click="text = speechError = ''")
         Icon(name="trash")
+      span.counter(:class="{ live: full }" aria-label="Количество символов") {{ count }} / {{ noteLimit }}
     small(v-else) Здесь диктовка недоступна. Откройте Клан в браузере с поддержкой распознавания речи.
     p.warning(v-if="speechError" role="alert") {{ speechError }}
     small.live(v-if="full" role="status") Достигнут лимит в 5 000 символов. Сохраните заметку и продолжите в новой.
@@ -129,8 +133,11 @@ section.notes
 .dictation-title { min-height: 1.65rem; flex-wrap: nowrap }
 .info, .expand { background: transparent; border-color: transparent; color: var(--accent) }
 .info { font-size: 1.05rem }
-#dictation-help { margin: .25rem 0 .85rem }
-.draft-status { color: var(--muted); font-size: .78rem; margin-bottom: .65rem; font-variant-numeric: tabular-nums }
+#dictation-help { width: min(18rem, 100vw - 5.5rem); font-size: .85rem; line-height: 1.55; white-space: normal }
+.mic-status { margin-left: auto; font-size: .78rem }
+.dictation-actions { flex-wrap: nowrap; margin-top: .75rem; white-space: nowrap }
+.counter { margin-left: auto; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums }
+.save svg { display: none }
 .truncated::after { content: '…' }
 .expand { font-size: .8rem; padding-inline: .25rem }
 label { font-weight: 700 }
@@ -155,9 +162,17 @@ small, .empty, article .row { color: var(--muted) }
   .picker input { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 }
   .picker input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; margin: 0; padding: 0; width: 100%; height: 100% }
 }
+@media(max-width: 28rem) {
+  .dictation-actions { gap: .35rem }
+  .dictation-actions button { padding-inline: .45rem; gap: .35rem }
+  .save span { display: none }
+  .save svg { display: inline-block }
+}
 @media(max-width: 23rem) {
-  .dictation-actions { gap: .3rem }
-  .dictation-actions button { padding-inline: .35rem; font-size: .77rem; gap: .3rem }
+  .dictation-actions { gap: .25rem }
+  .dictation-actions button { padding-inline: .25rem; font-size: .78rem }
+  .counter, .mic-status { font-size: .72rem }
+  .primary svg { display: none }
   .statuses, .dates { gap: .2rem }
   .statuses button { padding-inline: .35rem; font-size: .78rem }
   .note-actions { gap: .2rem }
