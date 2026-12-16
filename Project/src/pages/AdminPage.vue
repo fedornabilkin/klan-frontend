@@ -43,7 +43,6 @@ const selected = ref<Entity | User | null>(null)
 const editorOpen = ref(false)
 const deleteOpen = ref(false)
 const titleOf = (entity: Entity | User) => 'name' in entity ? entity.name : entity.title
-const descriptionOf = (entity: Entity | User) => 'bio' in entity ? entity.location.city : entity.description
 function changeResource(value: unknown) { if (typeof value === 'string' && resources.value.some(item => item.value === value)) resourceDelay.schedule(() => { void router.replace({ query: { resource: value } }) }) }
 let editRequest = 0
 async function edit(entity: Entity | User | null) {
@@ -100,11 +99,12 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
       template(v-if="loading")
         NSkeleton(v-for="i in 5" :key="i" height="4.5rem" style="margin: 1rem; width: calc(100% - 2rem)")
       template(v-else-if="rows.length")
-        .admin-row(v-for="entity in rows" :key="entity.id")
-          .admin-row-main
-            UserAvatar(v-if="'name' in entity" :user="entity")
-            RouterLink.admin-title(v-else :to="`/${resource}/${entity.publicId ?? entity.id}`") {{ titleOf(entity) }}
-            p {{ descriptionOf(entity) || ('name' in entity ? 'Город не указан' : 'Описание не добавлено') }}
+        .admin-row(v-for="entity in rows" :key="entity.id" :class="{ 'admin-member': 'name' in entity }")
+          UserAvatar.admin-row-main(v-if="'name' in entity" :user="entity")
+            span.admin-city {{ entity.location.city || 'Город не указан' }}
+          .admin-row-main(v-else)
+            RouterLink.admin-title(:to="`/${resource}/${entity.publicId ?? entity.id}`") {{ titleOf(entity) }}
+            p {{ entity.description || 'Описание не добавлено' }}
           StatusBadge(v-if="resource !== 'books' && 'status' in entity" :status="entity.status")
           span.admin-role(v-else-if="'name' in entity") {{ entity.access?.level === 'moderator' ? 'Модератор' : entity.role === 'admin' ? 'Администратор' : 'Участник' }}
           .admin-row-actions
@@ -154,5 +154,23 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
 .admin-row-main p { color: #929296; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: .4rem 0 0; }
 .admin-role { color: #a6a6aa; font-size: .75rem; }
 .admin-row-actions { display: flex; gap: .5rem; }
-@media(max-width: 42rem) { .admin-resource { flex: 1; min-width: 8rem } .admin-search { order: -1; flex-basis: 100%; } .admin-row { gap: .75rem; padding: 1rem; flex-wrap: wrap; } .admin-row-main { flex-basis: calc(100% - 6rem); } .admin-role { display: none; } }
+.admin-member { padding-block: .5rem; }
+.admin-member .admin-row-actions { flex: none; }
+.admin-member :deep(.user-avatar-copy:has(.user-avatar-callsign)) {
+  display: grid; flex: 1; grid-template-columns: fit-content(45%) minmax(0, 1fr); align-items: baseline;
+}
+.admin-member :deep(.user-avatar-name) {
+  grid-column: 1 / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.admin-member :deep(.user-avatar-callsign), .admin-city { font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-city { color: var(--muted); }
+.admin-member :deep(.user-avatar-callsign + .admin-city)::before { content: '·'; margin: 0 .35rem; }
+@media(max-width: 42rem) {
+  .admin-resource { flex: 1; min-width: 8rem; }
+  .admin-search { order: -1; flex-basis: 100%; }
+  .admin-row:not(.admin-member) { gap: .75rem; padding: 1rem; flex-wrap: wrap; }
+  .admin-row:not(.admin-member) .admin-row-main { flex-basis: calc(100% - 6rem); }
+  .admin-member { gap: .5rem; padding-inline: .75rem; }
+  .admin-role { display: none; }
+}
 </style>
