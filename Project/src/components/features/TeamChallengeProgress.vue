@@ -8,24 +8,22 @@ const props = defineProps<{ active?: TeamChallengeSummary[]; finished?: TeamChal
 const choice = ref('');
 const challenges = computed(() => [...(props.active ?? []), ...(props.finished ?? [])]);
 const current = computed(() => challenges.value.find(row => row.id === choice.value) ?? challenges.value[0]);
-const inProgress = computed(() => props.active?.some(row => row.id === current.value?.id));
+const activeIds = computed(() => new Set(props.active?.map(row => row.id)));
 const percent = new Intl.NumberFormat('ru-RU', { style:'percent', maximumFractionDigits:1 });
 </script>
 
 <template>
   <section v-if="current" class="team-progress" aria-label="Выполнение челленджа">
     <div class="progress-heading">
-      <label v-if="challenges.length > 1">Челлендж
-        <select :value="current.id" @change="choice = ($event.target as HTMLSelectElement).value">
-          <optgroup v-if="active?.length" label="Текущие"><option v-for="row in active" :key="row.id" :value="row.id">{{ row.title }}</option></optgroup>
-          <optgroup v-if="finished?.length" label="Завершённые"><option v-for="row in finished" :key="row.id" :value="row.id">{{ row.title }}</option></optgroup>
-        </select>
-      </label>
-      <span v-else>{{ inProgress ? 'Текущий челлендж' : 'Завершённый челлендж' }}</span>
-      <RouterLink :to="'/challenges/' + (current.publicId ?? current.id)" :aria-label="current.title">
-        <template v-if="challenges.length === 1">{{ current.title }}</template>
-        <Icon v-else name="arrow-up-right-from-square" />
+      <span>{{ activeIds.has(current.id) ? 'Текущий челлендж' : 'Завершённый челлендж' }}</span>
+      <RouterLink :to="'/challenges/' + (current.publicId ?? current.id)" :aria-label="'Открыть челлендж «' + current.title + '»'" data-tooltip="Открыть челлендж">
+        <Icon name="arrow-up-right-from-square" />
       </RouterLink>
+    </div>
+    <div class="challenge-tags" role="group" aria-label="Челленджи команды">
+      <button v-for="row in challenges" :key="row.id" type="button" :aria-pressed="row.id === current.id"
+        :data-tooltip="activeIds.has(row.id) ? 'Текущий челлендж' : 'Завершённый челлендж'"
+        @click="choice = row.id">{{ row.title }}</button>
     </div>
     <div class="progress-metrics">
       <ChallengeMetric v-if="current.personalTarget != null" icon="user" label="Цель на участника" :value="current.personalTarget" :unit="current.unit" />
@@ -38,11 +36,12 @@ const percent = new Intl.NumberFormat('ru-RU', { style:'percent', maximumFractio
 </template>
 
 <style scoped>
-.team-progress{box-sizing:border-box;width:fit-content;max-width:100%;margin:1.15rem 0 0 auto;border-top:1px solid var(--border);padding-top:.8rem}
-.progress-heading{display:flex;align-items:center;justify-content:flex-end;gap:.35rem .65rem;flex-wrap:wrap;font-size:.78rem}
-.progress-heading span,.progress-heading label{color:var(--muted)}.progress-heading a{color:#edb38a;overflow-wrap:anywhere}
-.progress-heading label{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;min-width:0;max-width:100%}
-.progress-heading select{min-width:0;max-width:100%;font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:.35rem;padding:.3rem}
-.progress-metrics{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.25rem 1rem;font-size:.87rem;margin:.65rem 0 0}
+.team-progress{border-top:1px solid var(--border);margin-top:1rem;padding-top:.65rem}
+.progress-heading,.challenge-tags{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.progress-heading{justify-content:space-between;font-size:.8rem;color:var(--muted)}
+.progress-heading a{color:var(--accent);display:grid;place-items:center;min-width:2.5rem;min-height:2.5rem}
+.challenge-tags button{font:inherit;font-size:.8rem;font-weight:600;max-width:100%;overflow-wrap:anywhere;min-height:2.5rem;padding:.4rem .7rem;border-radius:var(--control-radius);background:var(--surface-raised);border:1px solid var(--border);color:var(--muted)}
+.challenge-tags button:hover,.challenge-tags button[aria-pressed=true]{color:var(--accent-hover);border-color:var(--accent);background:var(--accent-soft)}
+.progress-metrics{display:flex;flex-wrap:wrap;gap:.25rem 1rem;font-size:.87rem;margin:.65rem 0 0}
 @media(max-width:40rem){.team-progress{width:100%}.progress-metrics{gap:.6rem .85rem}}
 </style>

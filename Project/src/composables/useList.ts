@@ -26,7 +26,11 @@ export function useList(resource: MaybeRefOrGetter<Resource>, options: { limit?:
   const limit = computed(() => toValue(resource) === 'teams' ? 30 : toValue(options.limit) ?? 12);
   const defaultSort = computed(() => toValue(resource) === 'teams' ? 'name' : '-createdAt');
   const adminMembers = computed(() => options.adminMembers && toValue(resource) === 'users');
-  const currentFilters = () => parseFilters(route.query, defaultSort.value, adminMembers.value);
+  const currentFilters = () => {
+    const values = parseFilters(route.query, defaultSort.value, adminMembers.value);
+    if (toValue(resource) === 'teams') values.category = '';
+    return values;
+  };
   const filters = reactive<ListFilters>(currentFilters());
   const items = shallowRef<(UserModel | CommunityEntity)[]>([]);
   const meta = ref<ListMeta>({ page: 1, pages: 1, limit:limit.value, total: 0 });
@@ -83,7 +87,8 @@ export function useList(resource: MaybeRefOrGetter<Resource>, options: { limit?:
     if (message.type !== 'invalidate') return;
     const missing = adminMembers.value ? selectedMemberFilters(currentFilters().missing) : [];
     if ([toValue(resource), '*'].includes(message.resource)
-      || (message.resource === 'teams' && missing.includes('teams'))
+      || (message.resource === 'teams' && toValue(resource) === 'users')
+      || (toValue(resource) === 'teams' && ['users','tags'].includes(message.resource))
       || (message.resource === 'challenges' && (missing.includes('results') || missing.includes('teams')))) void refresh();
   });
   onScopeDispose(() => { disposed = true; abort?.abort(); });

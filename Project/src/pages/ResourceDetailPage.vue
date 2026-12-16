@@ -32,6 +32,7 @@ import { challengeStandings } from '@/domain/challengeStandings';
 import type { SavedChallengeDay } from '@/domain/challengeResults';
 import { useChallengeResultPeriod } from '@/composables/useChallengeResultPeriod';
 import TeamChallengeProgress from '@/components/features/TeamChallengeProgress.vue';
+import TeamTags from '@/components/features/TeamTags.vue';
 import TeamRoster from '@/components/features/TeamRoster.vue';
 import ChallengeStandings from '@/components/features/ChallengeStandings.vue';
 import ChallengeResultsSection from '@/components/features/ChallengeResultsSection.vue';
@@ -127,7 +128,11 @@ function toggleRead(){void act(()=>api.put(`/books/${id.value}/read`,{read:!hasR
 watch([resource,id],([kind,next],[previous])=>{if(kind===previous&&record.value?.publicId&&String(record.value.publicId)===next)return;
   for (const modal of [showEditor,showItems,showJoin,showResult,showReaders]) modal.value=false;
   record.value=null;actionError.value='';refreshError.value='';void load();},{immediate:true});
-useRealtime(message=>{if(message.type==='invalidate'&&([resource.value,'*'].includes(message.resource)||(['users','challenges'].includes(resource.value)&&message.resource==='teams')||(resource.value==='teams' && message.resource==='challenges')))void load();});
+useRealtime(message => {
+  if (message.type !== 'invalidate') return;
+  if ([resource.value, 'teams', '*'].includes(message.resource)
+    || (resource.value === 'teams' && ['challenges', 'users', 'tags'].includes(message.resource))) void load();
+});
 watch([() => route.path, record, error], ([path, item, problem]) => {
   detailBreadcrumb.value = { path, title: item ? ('name' in item ? item.name : item.title) : problem ? 'Страница недоступна' : 'Загрузка…' };
 }, { immediate: true });
@@ -200,7 +205,7 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
           template(v-if="entity.likes" #leading)
             EntityLikeButton(:entity="entity" :summary="entity.likes")
           .details-heading
-            span.profile-eyebrow {{ resource === 'books' ? resourceMeta.books.singular : [resourceMeta[resource].singular, categoryLabels[entity.category] || entity.category].filter(Boolean).join(' · ') }}
+            span.profile-eyebrow {{ ['books','teams'].includes(resource) ? resourceMeta[resource].singular : [resourceMeta[resource].singular, categoryLabels[entity.category] || entity.category].filter(Boolean).join(' · ') }}
             span.challenge-participation(v-if="['teams', 'events'].includes(resource) && participant")
               Icon(name="circle-check")
               | Вы участвуете
@@ -212,7 +217,8 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
           p.prose(v-if="resource === 'books' && entity.bookAuthor") Автор книги — {{ entity.bookAuthor }}
           p.prose(v-if="entity.description") {{ entity.description }}
           p.prose(v-if="entity.content") {{ entity.content }}
-          .profile-tags(v-if="entity.tags.length")
+          TeamTags(v-if="resource === 'teams' && entity.tags.length" :tags="entity.tags")
+          .profile-tags(v-else-if="entity.tags.length")
             span(v-for="tag in entity.tags" :key="tag.id") {{ tag.name }}
           TeamChallengeProgress(v-if="resource === 'teams'" :key="entity.id" :active="entity.activeTeamChallenges" :finished="entity.teamChallenges")
           ChallengeInfo(v-if="resource === 'challenges'" :entity="entity" :period="resultPeriod" :participating="!!participant" :can-edit="canEdit" :ended="ended" :busy="busy" @edit="showEditor = true" @record="showResult = true" @join="join" @leave="leave")

@@ -115,7 +115,7 @@ watch(() => props.show, async show => {
     facts: normalizeProfileEntries(user?.facts, `${user?.id}:facts`),
     achievements: normalizeProfileEntries(user?.achievements, `${user?.id}:achievements`),
   }
-  if (creatingFeedback.value) return
+  if (creatingFeedback.value || props.resource === 'teams') return
   try { tags.value = (await api.get<ApiResponse<Tag[]>>('/tags')).data } catch { tags.value = entity?.tags ?? [] }
 }, { immediate: true })
 function addEntry(field: EntryField) {
@@ -173,9 +173,10 @@ async function save() {
         ...(props.entity && 'name' in props.entity && f.clanJoinedOn !== (props.entity.clanJoinedOn ?? '') && { clanJoinedOn:f.clanJoinedOn || null }),
         facts: f.facts.map(entry => ({ ...entry })), achievements: f.achievements.map(entry => ({ ...entry })) }
     : {
-      title: f.title.trim(), category: f.category,
+      title: f.title.trim(), ...(props.resource !== 'teams' && { category: f.category }),
       ...(props.resource === 'books' ? { bookAuthor: f.bookAuthor.trim() } : { content: f.content }),
-      ...(!creatingFeedback.value && { description: f.description, tags: selectedTags }),
+      ...(!creatingFeedback.value && { description: f.description }),
+      ...(!creatingFeedback.value && props.resource !== 'teams' && { tags: selectedTags }),
       ...(canSetStatus.value && f.status !== initialStatus.value && { status: f.status }),
       ...(hasDates.value ? { schedule: formSchedule(f.start, f.end) } : {}),
       ...(hasLocation.value ? { location } : {}),
@@ -230,12 +231,12 @@ NModal(:show="show" preset="card" :title="modalTitle" class="entity-editor-modal
       .editor-columns(v-else-if="resource !== 'books'")
         NFormItem(v-if="canSetStatus" label="Статус")
           NSelect(v-model:value="form.status" :options="statusOptions")
-        NFormItem(label="Категория")
+        NFormItem(v-if="resource !== 'teams'" label="Категория")
           NSelect(v-if="categoryOptions.length" :value="form.category" :options="categoryOptions" @update:value="changeCategory")
           NInput(v-else v-model:value="form.category" placeholder="Например, развитие")
       NFormItem(v-if="resource !== 'books'" label="Подробный текст")
         NInput(v-model:value="form.content" type="textarea" :rows="5" :maxlength="20000")
-    NFormItem(v-if="!creatingFeedback" label="Теги")
+    NFormItem(v-if="!creatingFeedback && resource !== 'teams'" label="Теги")
       SearchSelect(v-model:value="form.tagIds" :options="tagOptions" multiple placeholder="Выберите теги сообщества")
     template(v-if="hasLocation")
       CountryCityEditor(v-if="isUser && show" :model-value="form.location" :disabled="busy" @update:model-value="selectProfileLocation")
@@ -261,6 +262,7 @@ NModal(:show="show" preset="card" :title="modalTitle" class="entity-editor-modal
       NFormItem(label="Количество мест")
         NumberField(v-model="form.capacity" aria-label="Количество мест" placeholder="Без ограничения" min="1" max="100000")
       EventOrganizerField(v-if="show" v-model="form.organizer" :initial-user="entity && 'organizerUser' in entity ? entity.organizerUser : undefined")
+    p.editor-hint(v-if="resource === 'teams'") Теги команды формируются из интересов её участников.
     NFormItem(v-if="resource === 'teams'" label="Девиз")
       NInput(v-model:value="form.motto")
     .editor-columns(v-if="resource === 'challenges'")

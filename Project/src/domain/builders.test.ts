@@ -8,6 +8,13 @@ const user = {
   tags: [{ id: 't1', name: 'Походы' }], stats: { events: 3, challenges: 1, books: 2 }, joinedAt: '2026-01-01',
 };
 describe('DTO → Builder → Domain', () => {
+  it('keeps the active team leader flag in member cards and compact detail profiles', () => {
+    const captain = {...user, hasActiveTeam:true, isTeamLeader:true};
+    expect(new UserBuilder().from(captain).build().isTeamLeader).toBe(true);
+    expect(new UserBuilder().from({...user, isTeamLeader:'false'}).build().isTeamLeader).toBe(false);
+    const team = new EntityBuilder().from({id:'team', type:'teams', title:'Команда', people:[captain], participants:[{user:0,teamRole:'captain'}]}).build();
+    expect(team.participants[0]?.user.isTeamLeader).toBe(true);
+  });
   it('only treats a confirmed Telegram binding as linked, regardless of the contact username', () => {
     const linked = (fields: object) => new UserBuilder().from({ ...user, ...fields }).build().telegramLinked;
     expect(linked({ telegramLinked: true })).toBe(true);

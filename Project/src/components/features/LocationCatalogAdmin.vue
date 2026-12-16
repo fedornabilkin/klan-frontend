@@ -79,9 +79,9 @@ async function save() {
 </script>
 <template lang="pug">
 section.geo-catalog
-  .geo-tools
-    SearchSelect(v-if="tab === 'cities'" :value="country" :options="options" aria-label="Страна" placeholder="Страна" @update:value="showCities")
+  .geo-tools.search-controls
     NInput(v-model:value="search" clearable :maxlength="100" placeholder="Поиск по названию (от 3 символов)" aria-label="Поиск по названию")
+    SearchSelect(v-if="tab === 'cities'" :value="country" :options="options" aria-label="Страна" placeholder="Страна" @update:value="showCities")
     NButton(type="primary" @click="edit()") {{ tab === 'countries' ? 'Добавить страну' : 'Добавить город' }}
   NAlert(v-if="error" type="error") {{ error }}
     NButton(size="small" @click="refresh++") Повторить
@@ -122,5 +122,5 @@ section.geo-catalog
       NButton(type="primary" attr-type="submit" :loading="saving") Сохранить
 </template>
 <style scoped>
-.geo-catalog{display:grid;gap:1rem}.geo-tools,.coordinates{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}.geo-tools>:not(button),.coordinates>*{flex:1 1 10rem;min-width:0}.geo-catalog ul{margin:0;padding:0;list-style:none}.geo-catalog li{display:flex;align-items:center;gap:.7rem;padding:.75rem;border-bottom:1px solid var(--border)}.geo-catalog li>button:last-child{margin-left:auto;flex-shrink:0}.geo-catalog small{color:var(--muted);display:block}.country-link{padding:0;border:0;color:var(--text);background:transparent;font:inherit;cursor:pointer}.country-link:hover{color:var(--accent)}
+.geo-catalog{display:grid;gap:1rem}.coordinates{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}.geo-tools > :nth-child(2):not(button),.coordinates>*{flex:1 1 10rem;min-width:0}.geo-catalog ul{margin:0;padding:0;list-style:none}.geo-catalog li{display:flex;align-items:center;gap:.7rem;padding:.75rem;border-bottom:1px solid var(--border)}.geo-catalog li>button:last-child{margin-left:auto;flex-shrink:0}.geo-catalog small{color:var(--muted);display:block}.country-link{padding:0;border:0;color:var(--text);background:transparent;font:inherit;cursor:pointer}.country-link:hover{color:var(--accent)}
 </style>

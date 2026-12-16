@@ -125,15 +125,15 @@ onBeforeUnmount(() => { disposed = true; controller?.abort(); if (realtimeTimer)
         .catalog-stat
           strong {{ summary.unused }}
           span Без связей
-      .catalog-toolbar
+      .catalog-toolbar.search-controls
         NInput(v-model:value="search" placeholder="Поиск по названию (от 3 символов)" aria-label="Поиск в справочнике" clearable :maxlength="200")
           template(#prefix)
             Icon(name="search")
-        SortButtons(:value="sort" :options="sortOptions" aria-label="Сортировка справочника" @update:value="changeSort")
         NButton(type="primary" @click="edit(null)")
           template(#icon)
             Icon(name="plus")
           | {{ kind === 'tags' ? 'Создать тег' : 'Создать предмет' }}
+        SortButtons(:value="sort" :options="sortOptions" aria-label="Сортировка справочника" @update:value="changeSort")
       NAlert.catalog-note(type="info" :show-icon="true") Используемую запись нельзя удалить. Сначала снимите её с профилей или материалов. Переименовать можно любую запись.
       NAlert(v-if="error" type="error" :title="error" role="alert")
         NButton(size="small" @click="refresh") Повторить
@@ -170,7 +170,7 @@ onBeforeUnmount(() => { disposed = true; controller?.abort(); if (realtimeTimer)
 .catalog-stat { display: grid; gap: .4rem; padding: 1rem; border: 1px solid #ffffff12; border-radius: var(--radius); background: var(--surface); }
 .catalog-stat strong { color: #f1f3ec; font-size: 1.55rem; }
 .catalog-stat span { color: #9aa491; font-size: .72rem; }
-.catalog-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+
 .catalog-note { font-size: .8rem; }
 .catalog-list { background: var(--surface); border: 1px solid #ffffff12; border-radius: var(--radius); overflow: hidden; }
 .catalog-list-head { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem; color: #9da697; font-size: .75rem; }
@@ -180,5 +180,5 @@ onBeforeUnmount(() => { disposed = true; controller?.abort(); if (realtimeTimer)
 .catalog-entry-copy p { color: #9ba592; font-size: .74rem; margin: 0; line-height: 1.6; }
 .catalog-entry-copy small { display: block; margin-top: .3rem; color: #b1a58d; font-size: .66rem; }
 .catalog-row-actions { display: flex; gap: .45rem; flex-shrink: 0; }
-@media(min-width: 45rem) { .catalog-toolbar { grid-template-columns: minmax(12rem, 1fr) 13rem auto; } .catalog-row, .catalog-list-head { padding: 1rem 1.25rem; } .catalog-summary { max-width: 42rem; } }
+@media(min-width: 45rem) { .catalog-row, .catalog-list-head { padding: 1rem 1.25rem; } .catalog-summary { max-width: 42rem; } }
 </style>

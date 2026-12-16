@@ -115,7 +115,7 @@ onMounted(() => {
   void loadDashboard(); void loadMap()
   unsubscribe = subscribeRealtime(message => {
     if (message.type === 'activity') { activity.value = [message.data,...activity.value.filter(a=>a.id !== message.data.id)]; activity.value = activity.value.slice(0,Math.max(5,activityPage.value * 5)) }
-    else { if (message.resource === 'dashboard' || message.resource === '*') void loadDashboard(); if (message.resource === 'users' || message.resource === '*') void loadMap() }
+    else { if (message.resource === 'dashboard' || message.resource === '*') void loadDashboard(); if (['users', 'teams', '*'].includes(message.resource)) void loadMap() }
   })
 })
 onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort() })
@@ -310,7 +310,7 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 .aside-note p { color: var(--text); font: 800 1.1rem Manrope,sans-serif }
 .aside-note > svg { color: var(--accent) }
 @media (max-width: 40rem) {
-  .map-tools :deep(.tag-filter-controls), .team-leaders { grid-template-columns: minmax(0,1fr) }
+  .team-leaders { grid-template-columns: minmax(0,1fr) }
   .map-tools :deep(.popular-tag) { min-height: 2.75rem }
   .activity-list { overflow: visible; max-height: none }
   .dashboard-grid, .dashboard-primary, .dashboard-aside { gap: 1rem }

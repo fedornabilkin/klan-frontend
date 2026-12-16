@@ -44,3 +44,14 @@
 body .n-button, body .n-tag, .icon-button, .button, .btn, .tag, .tag-toggle {
   border-radius: var(--control-radius);
 }
+
+/* Search takes the first row. Keep filters at the start and sorting at the end. */
+.search-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: .65rem;
+  min-width: 0;
+}
+.search-controls > :first-child { flex: 0 0 100%; min-width: 0 }
+.search-controls > .sort-buttons { margin-inline-start: auto; justify-content: flex-end }

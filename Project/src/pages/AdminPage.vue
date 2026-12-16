@@ -73,16 +73,16 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
         Icon(name="chart-simple")
         | Аналитика сообщества и участников
     TelegramProfileClaims(v-if="resource === 'users' && auth.can('members.manage')")
-    .admin-toolbar
-      NSelect.admin-resource(:value="resource" :options="resources" aria-label="Тип записей" @update:value="changeResource")
+    .admin-toolbar.search-controls
       NInput.admin-search(v-model:value="filters.q" placeholder="Найти запись (от 3 символов)" clearable aria-label="Поиск записей")
         template(#prefix)
           Icon(name="search")
-      SortButtons(v-model:value="filters.sort" :options="[{ label: 'Сначала новые', value: '-createdAt' }, { label: 'По названию', value: 'name' }, { label: 'По названию: Я–А', value: '-name' }]" aria-label="Сортировка")
+      NSelect.admin-resource(:value="resource" :options="resources" aria-label="Тип записей" @update:value="changeResource")
       NButton(v-if="resource !== 'users'" type="primary" @click="edit(null)")
         template(#icon)
           Icon(name="plus")
         | Создать
+      SortButtons(v-model:value="filters.sort" :options="[{ label: 'Сначала новые', value: '-createdAt' }, { label: 'По названию', value: 'name' }, { label: 'По названию: Я–А', value: '-name' }]" aria-label="Сортировка")
     fieldset.member-filters(v-if="resource === 'users'")
       legend Фильтры участников
       .filter-buttons
@@ -134,9 +134,8 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
 .admin-links a:hover, .admin-links a:focus-visible { border-color: var(--accent) }
 @media(max-width: 42rem) { .admin-links a { width: 100%; justify-content: flex-start } }
 .admin-page { display: grid; gap: 1.5rem; }
-.admin-toolbar { display: flex; flex-wrap: wrap; gap: .75rem; }
 .admin-resource { width: 13rem; }
-.admin-search { flex: 1; min-width: 12rem; }
+
 
 .member-filters { margin: 0; padding: .75rem 1rem 1rem; min-width: 0; border: 1px solid var(--border); border-radius: .75rem; }
 .member-filters legend { padding: 0 .3rem; font-size: .87rem; font-weight: 700; }
@@ -178,7 +177,6 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
 .admin-member :deep(.user-avatar-callsign + .admin-city)::before { content: '·'; margin: 0 .35rem; }
 @media(max-width: 42rem) {
   .admin-resource { flex: 1; min-width: 8rem; }
-  .admin-search { order: -1; flex-basis: 100%; }
   .admin-row:not(.admin-member) { gap: .75rem; padding: 1rem; flex-wrap: wrap; }
   .admin-row:not(.admin-member) .admin-row-main { flex-basis: calc(100% - 6rem); }
   .admin-member { display: flex; gap: .5rem; padding-inline: .75rem; }

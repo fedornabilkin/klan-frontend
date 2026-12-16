@@ -137,5 +137,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .app-tooltip{position:fixed;z-index:10000;box-sizing:border-box;width:max-content;max-width:min(22rem,calc(100vw - 16px));padding:.45rem .7rem;border:1px solid #52524a;border-radius:.5rem;background:#292b27;color:#f4f1ea;box-shadow:0 4px 18px #0006;font:500 .78rem/1.45 Manrope,'Segoe UI',sans-serif;overflow-wrap:anywhere}
+@media(hover:none), (pointer:coarse){.app-tooltip{pointer-events:none}}
 @media(prefers-reduced-motion:no-preference){.app-tooltip{animation:tip-in 100ms ease-out}@keyframes tip-in{from{opacity:0}to{opacity:1}}}
 </style>

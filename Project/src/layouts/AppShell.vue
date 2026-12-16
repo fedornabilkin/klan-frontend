@@ -15,7 +15,7 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 onScopeDispose(subscribeRealtime(async event => {
-  if (event.type !== 'invalidate' || event.resource !== 'access-settings') return
+  if (event.type !== 'invalidate' || !['access-settings', 'teams'].includes(event.resource)) return
   await auth.restore(true)
   if (!auth.user) await router.replace({name:'login'})
   else if (route.meta.admin && !auth.isAdmin) await router.replace({name:'dashboard'})

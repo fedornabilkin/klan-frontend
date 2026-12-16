@@ -18,7 +18,7 @@ const published = computed(() => {
 
 <template lang="pug">
 article.detail-card.detail-panel
-  header.detail-card-head(:class="{ 'book-head': entity?.type === 'books' }")
+  header.detail-card-head(:class="{ 'stacked-head': entity?.type === 'books' || entity?.type === 'teams' }")
     .detail-card-title(:class="{ 'with-leading': $slots.leading }")
       slot(name="leading")
       slot(name="title")
@@ -55,9 +55,9 @@ article.detail-card.detail-panel
 .detail-card-body { margin-top: 1rem; overflow-wrap: anywhere; }
 .detail-card-actions { display: flex; justify-content: flex-end; align-items: flex-end; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--border); }
 @media(max-width:38rem) {
-  .book-head { flex-direction: column; align-items: stretch }
-  .book-head .publication { max-width: 100%; justify-items: start }
-  .book-head .publication-author { flex-direction: row; align-items: center; justify-content: flex-start }
+  .stacked-head { flex-direction: column; align-items: stretch }
+  .stacked-head .publication { max-width: 100%; justify-items: start }
+  .stacked-head .publication-author { flex-direction: row; align-items: center; justify-content: flex-start }
   .detail-card-head { gap: .55rem; }
   .publication { max-width: 68%; }
   .publication-line { gap: .35rem; }

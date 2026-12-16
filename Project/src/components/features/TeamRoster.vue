@@ -66,8 +66,11 @@ async function save() {
       <li v-for="part in roster" :key="part.user.id">
         <div class="roster-row">
           <div class="roster-person">
-            <UserAvatar :user="part.user" />
-            <span v-if="part.teamRole && part.teamRole !== 'member'" class="roster-role">{{ labels[part.teamRole] }}</span>
+            <UserAvatar :user="part.user" compact />
+            <span v-if="part.teamRole && part.teamRole !== 'member'" class="roster-role" :data-tooltip="labels[part.teamRole]">
+              <template v-if="part.teamRole === 'deputy'"><span class="long-role">Заместитель</span><abbr title="Заместитель">Зам.</abbr></template>
+              <template v-else>Капитан</template>
+            </span>
           </div>
           <div v-if="manage" class="roster-tools">
             <NButton v-for="button in rolesFor(part)" :key="button.icon" circle size="small" secondary
@@ -111,10 +114,24 @@ async function save() {
 .team-roster small,.team-roster>p{color:var(--muted);font-size:.77rem}
 .roster-list{list-style:none;padding:0;margin:0}.roster-list li+li{border-top:1px solid var(--border)}
 .roster-row,.roster-person,.roster-tools,.roster-actions{display:flex;align-items:center}
-.roster-row{justify-content:space-between;gap:.5rem;padding:.55rem 0;flex-wrap:wrap}
-.roster-person{flex:1 1 9rem;min-width:0;gap:.25rem .65rem;flex-wrap:wrap}
+.roster-row{justify-content:space-between;gap:.4rem;padding:.55rem 0}
+.roster-person{flex:1;min-width:0;gap:.45rem}
 .roster-tools{margin-left:auto;gap:.25rem}.roster-tools button{min-height:2.25rem;min-width:2.25rem}
-.roster-role{font-size:.73rem;color:#f0b17f}
+.roster-role{flex:none;white-space:nowrap;font-size:.73rem;color:#f0b17f}
+.roster-role abbr{display:none;text-decoration:none}
+.team-roster{container-type:inline-size}
+@container(max-width:23rem){
+  .roster-role .long-role{display:none}
+  .roster-role abbr{display:inline}
+  .roster-tools{gap:.1rem}
+  .roster-person{gap:.3rem}
+}
+@container(max-width:19rem){
+  .roster-tools button{min-width:2rem}
+  .roster-person :deep(.user-avatar){gap:.25rem;font-size:.7rem}
+  .roster-person :deep(.user-avatar-name){overflow-wrap:anywhere}
+  .roster-role{font-size:.68rem}
+}
 .roster-form{display:grid;gap:.8rem}.roster-form label,.roster-form p{font-size:.85rem}.roster-form p{margin:0;color:var(--muted)}
 .roster-form p[role="alert"]{color:#f1a19b}.roster-actions{gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 </style>

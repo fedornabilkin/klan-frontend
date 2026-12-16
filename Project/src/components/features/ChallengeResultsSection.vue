@@ -253,7 +253,7 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); });
 .daily-results h2{display:flex;align-items:center;gap:.6rem;margin:0 0 1rem;font-size:1rem;font-weight:650}.daily-results h2 :deep(svg){color:#d88d52}
 .daily-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.6rem .8rem;margin-bottom:.9rem}
 .daily-filters label{display:grid;gap:.3rem;flex:1 1 11rem;min-width:0;color:#c0afa0;font-size:.76rem}
-.daily-filters label:first-child{flex:2 1 16rem}
+.daily-filters label:first-child{flex:0 0 100%}
 .daily-filters input,.daily-filters select{box-sizing:border-box;width:100%;min-width:0;min-height:2.65rem;padding:.45rem .65rem;border:1px solid var(--border);border-radius:.45rem;background:var(--surface-raised);color:var(--text);font:inherit;font-size:.83rem;color-scheme:dark}
 .reset-filters{min-height:2.65rem;background:none;border:0;color:var(--accent);font:inherit;font-size:.78rem;cursor:pointer}
 .daily-filters :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
