@@ -7,15 +7,16 @@ import { errorMessage } from '@/services/api';
 import { useAuthStore } from '@/stores/auth';
 import Icon from '@/components/ui/Icon.vue';
 
+const props = defineProps<{ memberId?: string }>();
 const auth = useAuthStore();
 const router = useRouter();
 const dialog = useDialog();
 const messages = useMessage();
-const list = ref<SessionList>();
+const list = ref<Pick<SessionList, 'items'>>();
 const loading = ref(false);
 const saving = ref(false);
 const error = ref('');
-const locked = computed(() => !!list.value && Date.parse(list.value.revokeOthersAfter) > Date.parse(list.value.serverTime));
+const lockedUntil = ref<Date | null>(null);
 const others = computed(() => list.value?.items.some(session => !session.current));
 const dates = new Intl.DateTimeFormat('ru-RU', { dateStyle:'medium', timeStyle:'short' });
 const unlockDate = new Intl.DateTimeFormat('ru-RU', { dateStyle:'medium', timeStyle:'medium' });
@@ -34,10 +35,16 @@ async function load() {
   loading.value = true;
   error.value = '';
   try {
+    if (props.memberId) {
+      const result = await sessionsService.forMember(props.memberId, request.signal);
+      if (!request.signal.aborted) list.value = result;
+      return;
+    }
     const result = await sessionsService.list(request.signal);
     if (request.signal.aborted) return;
     list.value = result;
     const remaining = Date.parse(result.revokeOthersAfter) - Date.parse(result.serverTime);
+    lockedUntil.value = remaining > 0 ? new Date(result.revokeOthersAfter) : null;
     if (remaining > 0) unlockTimer = setTimeout(load, remaining + 100);
   } catch (cause) {
     if (!request.signal.aborted) error.value = errorMessage(cause);
@@ -47,7 +54,7 @@ async function load() {
 }
 
 function confirmEnd(target: ActiveSession | 'others') {
-  if (saving.value || (locked.value && (target === 'others' || !target.current))) return;
+  if (props.memberId || saving.value || (lockedUntil.value && (target === 'others' || !target.current))) return;
   const current = target !== 'others' && target.current;
   const title = target === 'others' ? 'Завершить все остальные сессии?' : current ? 'Выйти на этом устройстве?' : 'Завершить сессию?';
   const content = target === 'others' ? 'Вы останетесь в этом браузере. В остальных потребуется повторный вход.'
@@ -85,21 +92,25 @@ onScopeDispose(() => {
 </script>
 
 <template lang="pug">
-section.detail-panel.profile-sessions(aria-labelledby="sessions-heading")
+section.detail-panel.profile-sessions(:class="{ readonly: memberId }" aria-labelledby="sessions-heading")
   .sessions-head
     h2#sessions-heading
       Icon(name="shield-halved")
       | Активные сессии
-    NButton(v-if="others" size="small" secondary type="error" :disabled="locked || saving || loading" @click="confirmEnd('others')") Завершить все остальные
+      span.session-count(v-if="memberId && list && !error") {{ list.items.length }}
+    NButton(v-if="memberId" size="small" secondary :loading="loading" aria-label="Обновить список сессий" @click="load")
+      Icon(name="refresh")
+    NButton(v-else-if="others" size="small" secondary type="error" :disabled="!!lockedUntil || saving || loading" @click="confirmEnd('others')") Завершить все остальные
   NAlert(v-if="error" type="error" role="alert")
     | {{ error }}
     NButton(size="small" text @click="load") Повторить
   NSkeleton(v-if="loading && !list" height="5rem" :sharp="false")
-  template(v-if="list")
-    p.cooldown(v-if="locked")
+  template(v-if="list && !error")
+    p.cooldown(v-if="lockedUntil")
       Icon(name="lock")
-      span Другие сессии можно завершить с {{ unlockDate.format(new Date(list.revokeOthersAfter)) }}. {{ list.items.find(item => item.current)?.createdAt ? 'Первые 24 часа после входа действует защита аккаунта.' : 'Для ранее открытой сессии защита действует сутки с первого обращения после обновления.' }}
-    ul.sessions-list
+      span Другие сессии можно завершить с {{ unlockDate.format(lockedUntil) }}. {{ list.items.find(item => item.current)?.createdAt ? 'Первые 24 часа после входа действует защита аккаунта.' : 'Для ранее открытой сессии защита действует сутки с первого обращения после обновления.' }}
+    p.session-empty(v-if="!list.items.length") Нет активных сессий.
+    ul.sessions-list(v-else)
       li(v-for="session in list.items" :key="session.id")
         .session-head
           strong {{ device(session) }}
@@ -114,7 +125,7 @@ section.detail-panel.profile-sessions(aria-labelledby="sessions-heading")
           div
             dt Последняя активность
             dd {{ dateLabel(session.lastActiveAt) }}
-        NButton(size="small" secondary :disabled="saving || loading || (!session.current && locked)" @click="confirmEnd(session)") {{ session.current ? 'Выйти здесь' : 'Завершить сессию' }}
+        NButton(v-if="!memberId" size="small" secondary :disabled="saving || loading || (!session.current && !!lockedUntil)" @click="confirmEnd(session)") {{ session.current ? 'Выйти здесь' : 'Завершить сессию' }}
 </template>
 
 <style scoped>
@@ -122,6 +133,11 @@ section.detail-panel.profile-sessions(aria-labelledby="sessions-heading")
 .sessions-head h2 { margin:0; display:flex; align-items:center; gap:.55rem; font-size:1rem }
 .sessions-head h2 svg { color:#d88d52 }
 .cooldown { display:flex; gap:.6rem; align-items:baseline; margin:.85rem 0 0; color:#c9b59d; font-size:.8rem; line-height:1.55 }
+.session-count { color:var(--muted); font-size:.85rem; font-variant-numeric:tabular-nums }
+.readonly dl { grid-template-columns:1fr; gap:.3rem; margin-bottom:0 }
+.readonly dl > div { display:flex; flex-wrap:wrap; gap:.2rem .5rem; justify-content:space-between }
+.readonly dt { margin:0 }
+.session-empty { font-size:.85rem; color:var(--muted); margin:.75rem 0 0 }
 .sessions-list { list-style:none; margin:.8rem 0 0; padding:0 }
 .sessions-list li { border-top:1px solid #ffffff15; padding:1rem 0 }
 .sessions-list li:last-child { padding-bottom:0 }

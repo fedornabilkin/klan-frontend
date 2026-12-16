@@ -191,7 +191,7 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
           h3 Ваши данные — с вами
           p Сохраните профиль или перенесите информацию из JSON.
           RouterLink(to="/profile/import") Импорт и экспорт
-        ProfileSessions(v-if="isOwn" :key="user.id")
+        ProfileSessions(v-if="isOwn || auth.isAdmin" :key="user.id" :member-id="isOwn ? undefined : user.id")
   template(v-else-if="record")
     .action-error(v-if="actionError" role="alert") {{ actionError }}
     .detail-columns

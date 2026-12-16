@@ -1,5 +1,6 @@
 import type { ApiResponse, Dashboard, Entity, LikeSummary, ListResponse, Resource, Statistics, Tag } from '@shared/contracts';
 import { buildActivity, buildLikeSummary, buildResource, buildTag, CommunityEntity, EntityBuilder, object, UserModel } from '@/domain/builders';
+import type { MemberDeletionPreview } from '@shared/member-deletion';
 import { api, type Query } from './api';
 import type { SavedChallengeDay } from '@/domain/challengeResults';
 
@@ -20,6 +21,15 @@ export const communityService = {
   async get(resource: Resource, id: string, signal?: AbortSignal): Promise<UserModel | CommunityEntity> {
     const response = await api.get<ApiResponse<unknown>>(`/${resource}/${encodeURIComponent(id)}`, {view: 'detail'}, signal);
     return buildResource(resource, response.data);
+  },
+  async deletionPreview(id: string, signal: AbortSignal) {
+    const { data } = await api.get<ApiResponse<MemberDeletionPreview>>(`/admin/users/${encodeURIComponent(id)}/deletion-preview`, undefined, signal);
+    if (!data?.revision || !data.removed || !data.retained) throw new Error('Не удалось проверить связанные записи.');
+    return data;
+  },
+  remove(resource: Resource, id: string, revision?: string) {
+    const query = revision ? '?revision=' + encodeURIComponent(revision) : '';
+    return api.delete(`/${resource}/${encodeURIComponent(id)}${query}`);
   },
   async setFeedbackStatus(id: string, status: string): Promise<string> {
     const {data} = await api.patch<ApiResponse<{status: string}>>(`/feedback/${encodeURIComponent(id)}`, {status});
