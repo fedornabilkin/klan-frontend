@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, onMounted, onScopeDispose, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { userPath } from '@shared/user-links'
 import { navigation, managementNavigation } from '@/domain/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { subscribeRealtime } from '@/services/realtime'
@@ -19,6 +20,19 @@ onScopeDispose(subscribeRealtime(async event => {
   if (!auth.user) await router.replace({name:'login'})
   else if (route.meta.admin && !auth.isAdmin) await router.replace({name:'dashboard'})
 }))
+const compact = ref(false)
+function updateHeader() {
+  compact.value = window.scrollY >= 32
+}
+function scrollToTop() {
+  window.scrollTo({ top: 0 })
+}
+onMounted(() => {
+  updateHeader()
+  window.addEventListener('scroll', updateHeader, { passive: true })
+})
+onScopeDispose(() => window.removeEventListener('scroll', updateHeader))
+
 const menuOpen = ref(false)
 const loggingOut = ref(false)
 const logoutError = ref('')
@@ -26,6 +40,7 @@ const accountRole = computed(() => auth.isAdmin ? 'Администратор' :
 const managementLinks = computed(() => managementNavigation.filter(link => auth.can(link.capability)))
 const currentTitle = computed(() => route.meta.title as string || navigation.flatMap(g => g.links).find(l => l.to !== '/' && route.path.startsWith(l.to))?.title || 'Обзор')
 const sectionPath = computed(() => '/' + route.path.split('/')[1])
+const parentTitle = computed(() => route.path.startsWith('/admin/') ? 'Управление' : route.params.id ? currentTitle.value : '')
 async function logout() {
   if (loggingOut.value) return
   loggingOut.value = true
@@ -60,13 +75,20 @@ async function logout() {
           | Настоящие дела.
         span Закрытое сообщество
   .workspace
-    header.topbar
+    header.topbar(:class="{ 'is-compact': compact }")
       .topbar-start
         button.icon-button.mobile-menu(aria-label="Открыть меню" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen")
           Icon(name="bars")
-        RouterLink.mobile-brand(to="/" aria-label="Клан — главная")
+        nav.compact-nav(v-if="compact" aria-label="Навигация по разделам")
+          button.icon-button.compact-home(v-if="route.path === '/'" type="button" aria-label="Наверх" data-tooltip="Наверх" @click="scrollToTop")
+            Icon(name="chevron-up")
+          RouterLink.icon-button.compact-home(v-else to="/" aria-label="Главная" data-tooltip="Главная")
+            Icon(name="house")
+          RouterLink.icon-button(v-if="parentTitle" :to="sectionPath" :aria-label="parentTitle" :data-tooltip="parentTitle")
+            Icon(name="arrow-left")
+        RouterLink.mobile-brand(v-if="!compact" to="/" aria-label="Клан — главная")
           img(src="@/assets/klan-wordmark.jpg" width="96" height="24" alt="Клан")
-        nav.breadcrumbs(aria-label="Хлебные крошки")
+        nav.breadcrumbs(v-if="!compact" aria-label="Хлебные крошки")
           RouterLink(to="/") Главная
           Icon(name="chevron-right")
           template(v-if="route.path.startsWith('/admin/')")
@@ -78,14 +100,16 @@ async function logout() {
             Icon(name="chevron-right")
             span(aria-current="page") {{ detailBreadcrumb?.path === route.path ? detailBreadcrumb.title : 'Загрузка…' }}
       .topbar-actions
-        HeaderOnline(v-if="auth.user")
+        HeaderOnline(v-if="auth.user" :compact="compact")
         span.private-badge
-          Icon(name="lock")
-          span Закрытое сообщество
+          Icon(name="lock" :title="compact ? 'Закрытое сообщество' : undefined")
+          span(v-if="!compact") Закрытое сообщество
         RouterLink.icon-button.header-rules(to="/rules" data-tooltip="Правила сообщества" aria-label="Правила сообщества")
           Icon(name="circle-question")
         .topbar-account(v-if="auth.user" aria-label="Мой аккаунт")
-          UserAvatar.account-profile(:user="auth.user" :aria-label="`Мой профиль: ${auth.user.name}`" @click="menuOpen = false")
+          RouterLink.icon-button.compact-profile(v-if="compact" :to="userPath(auth.user)" :aria-label="`Мой профиль: ${auth.user.name}`" :data-tooltip="`${auth.user.name} · ${accountRole}`" @click="menuOpen = false")
+            Icon(name="user")
+          UserAvatar.account-profile(v-else :user="auth.user" :aria-label="`Мой профиль: ${auth.user.name}`" @click="menuOpen = false")
             small.account-role {{ accountRole }}
           button.icon-button.account-logout(:disabled="loggingOut" :aria-busy="loggingOut" :data-tooltip="loggingOut ? 'Выходим…' : 'Выйти'" :aria-label="loggingOut ? 'Выходим из аккаунта' : 'Выйти из аккаунта'" @click="logout")
             Icon(name="right-from-bracket")
@@ -117,7 +141,36 @@ async function logout() {
 
 <style scoped>
 .account-profile{font-size:.78rem}.account-role{color:var(--muted);font-size:.66rem}
-.topbar{height:auto;min-height:4.4rem;padding-block:.6rem}.topbar-start{min-width:0;flex:1 1 auto}.breadcrumbs{min-width:0;overflow:hidden;white-space:nowrap}.breadcrumbs>a,.breadcrumbs>span{overflow:hidden;text-overflow:ellipsis;min-width:0}.breadcrumbs>svg{flex-shrink:0}.topbar-actions{min-width:0;flex:0 1 auto}.topbar-account{display:flex;align-items:center;gap:.25rem;min-width:0;border-left:1px solid var(--border);padding-left:.8rem}.account-profile{display:flex;align-items:center;gap:.7rem;min-width:0;border-radius:.35rem}.account-profile :deep(.avatar){flex-shrink:0}.account-caption{display:flex;flex-direction:column;gap:.2rem;min-width:0;max-width:20rem;text-align:right}.account-caption strong{font-size:.73rem;font-weight:700;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.account-caption span{font-size:.59rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.account-profile:hover .account-caption strong{color:var(--accent)}.account-logout{margin-left:.25rem}.account-error{margin:0;padding:.7rem 1rem;color:#f2a19b;background:#42231e;border-bottom:1px solid #694138;font-size:.8rem;line-height:1.5;overflow-wrap:anywhere}
+.workspace { --compact-header-height: 2.75rem }
+.main-content :deep(:is(a, button, input, select, textarea, [tabindex], [id])), .app-footer a {
+  scroll-margin-top: calc(var(--compact-header-height) + .5rem);
+}
+.topbar {
+  --expanded-height: 4.4rem;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--expanded-height);
+  flex-shrink: 0;
+}
+.topbar.is-compact {
+  height: var(--compact-header-height);
+  /* Сохраняем положение контента и длину прокрутки при смене высоты. */
+  margin-bottom: calc(var(--expanded-height) - var(--compact-header-height));
+  border-bottom: 0;
+  box-shadow: 0 1px var(--border), 0 .25rem .75rem #0003;
+}
+.compact-nav { display: flex }
+.compact-home { color: var(--accent) }
+.is-compact .topbar-start, .is-compact .topbar-actions { gap: .35rem }
+.is-compact .topbar-account { gap: 0; padding-left: .25rem }
+.is-compact .account-logout { margin-left: 0 }
+.is-compact .private-badge { justify-content: center; width: 2rem }
+.is-compact .private-badge svg { font-size: .82rem }
+.account-profile :deep(.user-avatar-copy) { max-width: 20rem }
+.account-profile :deep(.user-avatar-copy > *) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.is-compact + .account-error { position: sticky; top: var(--compact-header-height); z-index: 29 }
+.topbar-start{min-width:0;flex:1 1 auto}.breadcrumbs{min-width:0;overflow:hidden;white-space:nowrap}.breadcrumbs>a,.breadcrumbs>span{overflow:hidden;text-overflow:ellipsis;min-width:0}.breadcrumbs>svg{flex-shrink:0}.topbar-actions{min-width:0;flex:0 1 auto}.topbar-account{display:flex;align-items:center;gap:.25rem;min-width:0;border-left:1px solid var(--border);padding-left:.8rem}.account-profile{display:flex;align-items:center;gap:.7rem;min-width:0;border-radius:.35rem}.account-profile :deep(.avatar){flex-shrink:0}.account-caption{display:flex;flex-direction:column;gap:.2rem;min-width:0;max-width:20rem;text-align:right}.account-caption strong{font-size:.73rem;font-weight:700;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.account-caption span{font-size:.59rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.account-profile:hover .account-caption strong{color:var(--accent)}.account-logout{margin-left:.25rem}.account-error{margin:0;padding:.7rem 1rem;color:#f2a19b;background:#42231e;border-bottom:1px solid #694138;font-size:.8rem;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:75rem){.private-badge{display:none}.account-caption{max-width:15rem}}
 @media(max-width:40rem){.topbar{gap:.4rem;padding-inline:.75rem}.topbar-start{flex:0 0 auto}.breadcrumbs,.header-rules{display:none}.topbar-actions{flex:1 1 auto;justify-content:flex-end;gap:.35rem}.topbar-account{max-width:100%;padding-left:.5rem}.account-profile{gap:.45rem;min-width:0}.account-caption{max-width:calc(100vw - 11.5rem)}.account-caption strong{font-size:.68rem}.account-caption span{font-size:.55rem}.account-logout{margin-left:0}.account-error{padding-inline:.75rem}}
 @media(max-width:40rem){
@@ -130,7 +183,7 @@ async function logout() {
   .account-profile :deep(.user-avatar-copy),
   .breadcrumbs, .mobile-menu { display: none }
   .topbar-start { grid-area: 1/1 }
-  .topbar { min-height: 3.8rem; padding-inline: 1rem; border: 0 }
+  .topbar { --expanded-height: 3.95rem; padding-inline: 1rem; border: 0 }
   .mobile-brand { display: flex; align-items: center; min-height: 2.75rem }
   .mobile-brand img { width: clamp(4.5rem, 24vw, 6rem); height: auto; }
   .main-content { padding-top: .75rem }
