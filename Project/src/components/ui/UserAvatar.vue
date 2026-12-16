@@ -25,7 +25,6 @@ const name = computed(() => displayProfileName(props.user));
   <component :is="embedded ? 'span' : RouterLink" :data-tooltip="embedded ? undefined : statusHint" class="user-avatar" :class="{ compact }" :to="embedded ? undefined : userPath(user)">
     <span class="user-avatar-picture" :class="'picture-' + size">
       <Avatar :user="user" :size="size" />
-      <slot name="badge" />
       <span v-if="inTeam" class="user-avatar-team" role="img" aria-label="В активной команде"
         data-tooltip="В активной команде" data-tooltip-detail><Icon name="users" /></span>
       <span class="user-avatar-presence" :class="presence" role="img"

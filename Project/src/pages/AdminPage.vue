@@ -101,15 +101,14 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
       template(v-else-if="rows.length")
         .admin-row(v-for="entity in rows" :key="entity.id" :class="{ 'admin-member': 'name' in entity }")
           UserAvatar.admin-row-main(v-if="'name' in entity" :user="entity")
-            template(#badge)
-              span.admin-telegram(v-if="entity.telegramLinked" role="img" aria-label="Telegram привязан" data-tooltip="Telegram привязан" data-tooltip-detail)
-                Icon(name="telegram")
             span.admin-city {{ entity.location.city || 'Город не указан' }}
           .admin-row-main(v-else)
             RouterLink.admin-title(:to="`/${resource}/${entity.publicId ?? entity.id}`") {{ titleOf(entity) }}
             p {{ entity.description || 'Описание не добавлено' }}
           StatusBadge(v-if="resource !== 'books' && 'status' in entity" :status="entity.status")
           span.admin-role(v-else-if="'name' in entity") {{ entity.access?.level === 'moderator' ? 'Модератор' : entity.role === 'admin' ? 'Администратор' : 'Участник' }}
+          span.admin-telegram(v-if="'name' in entity && entity.telegramLinked" role="img" tabindex="0" aria-label="Telegram привязан" data-tooltip="Telegram привязан")
+            Icon(name="telegram")
           .admin-row-actions
             NButton(secondary circle :aria-label="`Редактировать ${titleOf(entity)}`" @click="edit(entity)")
               template(#icon)
@@ -157,13 +156,17 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
 .admin-row-main p { color: #929296; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: .4rem 0 0; }
 .admin-role { color: #a6a6aa; font-size: .75rem; }
 .admin-row-actions { display: flex; gap: .5rem; }
-.admin-member { padding-block: .5rem; }
-.admin-member .admin-row-actions { flex: none; }
-.admin-telegram {
-  position: absolute; top: -.25rem; right: -.25rem; display: grid; place-items: center;
-  width: 1.125rem; height: 1.125rem; border-radius: 50%; font-size: .65rem;
-  color: #fff; background: #168ac4; box-shadow: 0 0 0 2px var(--surface);
+.admin-member {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 1.125rem auto;
+  gap: .75rem; padding-block: .5rem;
 }
+.admin-member .admin-row-actions { grid-column: -2; flex: none; }
+.admin-telegram {
+  position: relative; flex: none; display: grid; place-items: center;
+  width: 1.125rem; height: 1.125rem; border-radius: 50%; font-size: .65rem;
+  color: #fff; background: #168ac4; cursor: help;
+}
+.admin-telegram::before { content: ''; position: absolute; inset: -.375rem; }
 .admin-member :deep(.user-avatar-copy:has(.user-avatar-callsign)) {
   display: grid; flex: 1; grid-template-columns: fit-content(45%) minmax(0, 1fr); align-items: baseline;
 }
@@ -178,7 +181,11 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
   .admin-search { order: -1; flex-basis: 100%; }
   .admin-row:not(.admin-member) { gap: .75rem; padding: 1rem; flex-wrap: wrap; }
   .admin-row:not(.admin-member) .admin-row-main { flex-basis: calc(100% - 6rem); }
-  .admin-member { gap: .5rem; padding-inline: .75rem; }
+  .admin-member { display: flex; gap: .5rem; padding-inline: .75rem; }
   .admin-role { display: none; }
+}
+@media(max-width: 23rem) {
+  .admin-member { gap: .375rem; padding-inline: .5rem; }
+  .admin-member .admin-row-main { gap: .45rem; }
 }
 </style>
