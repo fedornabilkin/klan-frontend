@@ -1,3 +1,4 @@
+import { compareChallengePeople } from './challengeStandings';
 import { challengeDay } from '@shared/challenge-dates';
 import type { Entity, Participation, User } from '@shared/contracts';
 
@@ -32,6 +33,20 @@ export function resultInputLimits(category: string) {
 }
 
 export interface SavedChallengeDay { date: string; value: number }
+
+// Older imports may split the same day between several scoring teams.
+function addDay(values: Map<string, number>, result: SavedChallengeDay) {
+  values.set(result.date, (values.get(result.date) ?? 0) + result.value);
+}
+
+export function recentChallengeDays(results: Entity['results'], userId: string) {
+  const values = new Map<string, number>();
+  for (const result of results ?? []) {
+    if (result.user.id === userId) addDay(values, result);
+  }
+  return [...values].sort(([a],[b]) => b.localeCompare(a)).slice(0,7)
+    .map(([date, value]) => ({date, value, label: date.slice(8,10) + '.' + date.slice(5,7)}));
+}
 
 export function challengeTeamOptions(entity: Pick<Entity, 'participants' | 'results' | 'pendingResults'>) {
   const teams = new Map<string, string>();
@@ -69,7 +84,7 @@ export function challengeResultMatcher(teamId: string | null, query: string) {
 
 export function challengeCalendar(entity: Pick<Entity, 'schedule' | 'participants' | 'results'>, today: string,
   matches: (row: ChallengeEntry) => boolean = () => true) {
-  const rows = new Map<string, { user: User; values: Map<string, number> }>();
+  const rows = new Map<string, { user: User; score: number; values: Map<string, number> }>();
   const results = entity.results ?? [];
   let first = '', last = '', total = 0, count = 0;
   function includeDate(value?: string) {
@@ -81,7 +96,7 @@ export function challengeCalendar(entity: Pick<Entity, 'schedule' | 'participant
   function rowFor(user: User) {
     let row = rows.get(user.id);
     if (!row) {
-      row = { user, values: new Map<string, number>() };
+      row = { user, score: 0, values: new Map<string, number>() };
       rows.set(user.id, row);
     }
     return row;
@@ -97,8 +112,9 @@ export function challengeCalendar(entity: Pick<Entity, 'schedule' | 'participant
     includeDate(result.date);
     if (!matches(result)) continue;
     count++;
-    const values = rowFor(result.user).values;
-    values.set(result.date, (values.get(result.date) ?? 0) + result.value);
+    const row = rowFor(result.user);
+    row.score += result.value;
+    addDay(row.values, result);
     total += result.value;
   }
   if (!first) includeDate(today);
@@ -113,7 +129,17 @@ export function challengeCalendar(entity: Pick<Entity, 'schedule' | 'participant
     days.push(iso);
   }
   return { days, months, total, count,
-    rows: [...rows.values()].sort((a, b) => names.compare(a.user.name, b.user.name) || a.user.id.localeCompare(b.user.id)) };
+    rows: [...rows.values()].sort(compareChallengePeople).map((row, i) => ({...row, rank:i+1})) };
+}
+
+// Keep page boundaries stable. An extra personal row must never displace another participant.
+export function challengeCalendarPage(rows: ReturnType<typeof challengeCalendar>['rows'], page: number,
+  size: number, currentUser?: string) {
+  const start = (page - 1) * size;
+  const visible = rows.slice(start, start + size);
+  const own = currentUser && rows.find(row => row.user.id === currentUser);
+  if (!own || (page === 1 && own.rank <= size)) return visible;
+  return [own, ...visible.filter(row => row !== own)];
 }
 
 /** Totals cover every row, even when only one page is rendered. */

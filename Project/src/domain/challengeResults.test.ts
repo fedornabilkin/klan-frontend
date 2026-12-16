@@ -1,7 +1,7 @@
 import { challengeStandings } from './challengeStandings';
 import { describe, expect, it } from 'vitest';
 import type { ChallengeResult, Entity, User } from '@shared/contracts';
-import { challengePeriodLabel, challengeCalendar, challengeTeamOptions, challengeResultMatcher, paginateChallengeResults, resultPeriod } from './challengeResults';
+import { challengePeriodLabel, challengeCalendar, challengeCalendarPage, recentChallengeDays, challengeTeamOptions, challengeResultMatcher, paginateChallengeResults, resultPeriod } from './challengeResults';
 
 const user = (id: string, name = 'Иван Петров'): User => ({
   id, name, publicId: Number(id.slice(1)), role: 'member', bio: '', initials: 'ИП', color: '#abc',
@@ -46,12 +46,44 @@ describe('challenge calendar', () => {
     const entity = { participants: [{ user: first }, { user: namesake }, { user: user('u4') }], results: [...rows, { ...rows[1]!, value: 3 }] };
     const matrix = challengeCalendar(entity, '2026-11-20');
     expect(matrix.months.map(month => [month.key, month.count])).toEqual([['2026-10', 31]]);
-    expect(matrix.rows.map(r => r.user.id)).toEqual(['u3', 'u1', 'u2', 'u4']);
-    expect(matrix.rows[1]!.values.get('2026-10-01')).toBe(0);
-    expect(matrix.rows[1]!.values.get('2026-10-02')).toBe(21);
-    expect(matrix.rows[2]!.values.has('2026-10-01')).toBe(false);
+    expect(matrix.rows.map(r => [r.user.id,r.score])).toEqual([['u1',41], ['u2',12], ['u3',7], ['u4',0]]);
+    expect(matrix.rows[0]!.values.get('2026-10-01')).toBe(0);
+    expect(matrix.rows[0]!.values.get('2026-10-02')).toBe(21);
+    expect(matrix.rows[1]!.values.has('2026-10-01')).toBe(false);
     expect(matrix.rows[3]!.values.size).toBe(0);
     expect(matrix.total).toBe(60);
+  });
+  it('sums completed attendance marks and distances, keeping zeros and excluding pending entries', () => {
+    const entity = {participants:[{user:first},{user:third}], results:[1, 0, 1].map((value,i) =>
+      ({user:first, date:'2026-12-0'+(i+1), value})), pendingResults:[{user:third, value:1}]};
+    const matrix = challengeCalendar(entity,'2026-12-03');
+    expect(matrix.rows.map(r => r.score)).toEqual([2,0]);
+    expect(matrix.count).toBe(3);
+    const distance = challengeCalendar({participants:[], results:[{...rows[0]!,value:1.75},{...rows[1]!,value:3.5}]},'2026-10-01');
+    expect(distance.rows[0]!.score).toBe(5.25);
+  });
+  it('keeps the first page in score order and pins my row elsewhere without dropping anyone', () => {
+    const results = Array.from({length:52}, (_,i) => ({user:user('u'+(i+1)),date:'2026-10-01',value:52-i}));
+    const ranked = challengeCalendar({participants:[], results:results.reverse()},'2026-10-01').rows;
+    const ranks = (page:number, id?:string) => challengeCalendarPage(ranked,page,25,id).map(r => r.rank);
+    const top = Array.from({length:25},(_,i) => i+1);
+    expect(ranks(1,'u25')).toEqual(top);
+    expect(ranks(1,'u26')).toEqual([26,...top]);
+    expect(ranks(2,'u30')).toEqual([30,26,27,28,29,...top.slice(5).map(n => n+25)]);
+    expect(ranks(3,'u52')).toEqual([52,51]);
+    expect(ranks(3,'u8')).toEqual([8,51,52]);
+    expect(ranks(3,'filtered-out')).toEqual([51,52]);
+    expect(ranks(3)).toEqual([51,52]);
+    expect(ranked.map(r => r.score)).toEqual(results.map(r => r.value).reverse());
+  });
+  it('shows seven distinct recent days, including zeros, with month numbers across a year boundary', () => {
+    const results = ['2025-12-25','2025-12-26','2026-01-01','2025-12-27','2025-12-28','2025-12-29','2025-12-30','2025-12-31']
+      .map(date => ({user:first,date,value:date === '2026-01-01' ? 0 : 4}));
+    results.push({user:first,date:'2025-12-31',value:3},{user:third,date:'2026-01-02',value:100});
+    const recent = recentChallengeDays(results,first.id);
+    expect(recent.map(r => r.label)).toEqual(['01.01','31.12','30.12','29.12','28.12','27.12','26.12']);
+    expect(recent.slice(0,2).map(r => r.value)).toEqual([0,7]);
+    expect(recentChallengeDays(undefined,first.id)).toEqual([]);
   });
   it('combines plain text and historical scoring team before counting and grouping by day', () => {
     const person = { ...first, name: 'Фёдор Петров', callsign: 'Маяк', username: 'petrov_f' };
@@ -64,6 +96,7 @@ describe('challenge calendar', () => {
     for (const query of ['маяк','ФЕДОР','Петров Фёдор','@petrov']) {
       const selection = challengeCalendar({ participants, results }, '2026-02-10', challengeResultMatcher('north', query));
       expect(selection.count).toBe(1);
+      expect(selection.rows[0]?.score).toBe(0);
       expect(selection.total).toBe(0);
       expect(selection.rows.map(r => r.user.id)).toEqual([person.id]);
       expect([...selection.rows[0]!.values]).toEqual([['2026-01-30', 0]]);

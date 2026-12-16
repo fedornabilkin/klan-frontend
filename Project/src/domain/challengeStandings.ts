@@ -3,6 +3,12 @@ import type { Entity, Participation, User } from '@shared/contracts';
 type Team = NonNullable<Participation['team']>;
 const names = new Intl.Collator('ru', {numeric:true});
 
+type PersonScore = { user: User; score: number };
+
+export function compareChallengePeople(a: PersonScore, b: PersonScore) {
+  return b.score - a.score || names.compare(a.user.name, b.user.name) || a.user.id.localeCompare(b.user.id);
+}
+
 export function challengeStandings(entity: Entity) {
   const teams = new Map<string,{team:Team; members:number; score:number}>();
   const people = new Map<string,{user:User; team?:Team; score:number}>();
@@ -35,6 +41,6 @@ export function challengeStandings(entity: Entity) {
     score, target: perPerson * registered.size, members:registered.size,
     teams: [...teams.values()].map(row => ({...row,target:perPerson*row.members}))
       .sort((a,b) => b.score-a.score || names.compare(a.team.title,b.team.title) || a.team.id.localeCompare(b.team.id)),
-    people: [...people.values()].sort((a,b) => b.score-a.score || names.compare(a.user.name,b.user.name) || a.user.id.localeCompare(b.user.id)),
+    people: [...people.values()].sort(compareChallengePeople),
   };
 }

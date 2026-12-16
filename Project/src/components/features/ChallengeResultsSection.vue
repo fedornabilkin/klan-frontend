@@ -2,14 +2,14 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import type { Entity, Participation } from '@shared/contracts';
 import { searchTerm, useDebouncedValue } from '@/composables/useFilterDelay';
-import { challengeCalendar, challengeResultMatcher, challengeTeamOptions, paginateChallengeResults, resultInputLimits, type resultPeriod, type SavedChallengeDay } from '@/domain/challengeResults';
+import { challengeCalendar, challengeCalendarPage, challengeResultMatcher, challengeTeamOptions, paginateChallengeResults, resultInputLimits, type resultPeriod, type SavedChallengeDay } from '@/domain/challengeResults';
 import { communityService } from '@/services/community';
 import NumberField from '@/components/ui/NumberField.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import Pagination from '@/components/ui/Pagination.vue';
 import Icon from '@/components/ui/Icon.vue';
 
-const props = defineProps<{ entity: Entity; participant?: Participation; period: ReturnType<typeof resultPeriod> }>();
+const props = defineProps<{ entity: Entity; currentUser?: string; participant?: Participation; period: ReturnType<typeof resultPeriod> }>();
 const emit = defineEmits<{saved:[id:string, day:SavedChallengeDay]}>();
 const sectionId = useId();
 const today = computed(() => props.period.today);
@@ -24,8 +24,13 @@ function clearFilters() { search.value = ''; teamId.value = null; }
 const page = ref(1), pendingPage = ref(1);
 const perPage = 25;
 const pages = computed(() => Math.max(1, Math.ceil(calendar.value.rows.length / perPage)));
-const visible = computed(() => calendar.value.rows.slice((page.value - 1) * perPage, page.value * perPage));
+const visible = computed(() => challengeCalendarPage(calendar.value.rows, page.value, perPage, props.currentUser));
 const unit = computed(() => props.entity.goal?.unit || 'ед.');
+const shortUnit = computed(() => {
+  if (unit.value === 'повторений') return 'повт.';
+  if (unit.value === 'посещений') return 'посещ.';
+  return unit.value;
+});
 const pending = computed(() => (props.entity.pendingResults ?? []).filter(matches.value).sort((a,b) =>
   a.user.name.localeCompare(b.user.name, 'ru') || a.user.id.localeCompare(b.user.id) || a.sourceCell.localeCompare(b.sourceCell, 'ru', { numeric:true })));
 const pendingSelected = computed(() => paginateChallengeResults(pending.value, pendingPage.value));
@@ -93,6 +98,21 @@ watch([() => filters.value.query, () => filters.value.teamId, page, () => props.
   editingDay.value = '';
   saveError.value = notice.value = '';
 });
+// Moving a keyed row can blur the next day's input while a previous save finishes.
+watch(() => visible.value.findIndex(row => row.user.id === props.currentUser), async (index, previous) => {
+  if (index < 0 || previous < 0) return;
+  const row = viewport.value?.querySelector('tr.own');
+  const editor = row?.querySelector('.cell-editor');
+  if (!row || !editor) return;
+  const active = document.activeElement;
+  const { top, bottom } = row.getBoundingClientRect();
+  await nextTick();
+  if (!row.isConnected) return;
+  if (active instanceof HTMLElement && editor.contains(active) && document.activeElement === document.body) {
+    active.focus({preventScroll:true});
+  }
+  if (bottom > 0 && top < window.innerHeight) window.scrollBy(0, row.getBoundingClientRect().top - top);
+});
 const todayIndex = computed(() => calendar.value.days.indexOf(today.value));
 const geometry = computed(() => ({
   '--days': calendar.value.days.length,
@@ -101,6 +121,10 @@ const geometry = computed(() => ({
 }));
 const format = new Intl.NumberFormat('ru-RU');
 const personHeader = ref<HTMLTableCellElement>();
+const scoreHeader = ref<HTMLTableCellElement>();
+function pinnedWidth() {
+  return (personHeader.value?.getBoundingClientRect().width ?? 0) + (scoreHeader.value?.getBoundingClientRect().width ?? 0);
+}
 let observer: ResizeObserver | undefined;
 let frame = 0;
 
@@ -109,7 +133,7 @@ function centerDay() {
   if (!box) return;
   const day = box.querySelector<HTMLElement>('[aria-current="date"]');
   if (!day) { box.scrollLeft = 0; return; }
-  const pinned = personHeader.value?.getBoundingClientRect().width ?? 0;
+  const pinned = pinnedWidth();
   const cell = day.getBoundingClientRect();
   box.scrollLeft += cell.left + cell.width / 2 - box.getBoundingClientRect().left - box.clientLeft - (box.clientWidth + pinned) / 2;
 }
@@ -119,18 +143,19 @@ watch(filters, () => { page.value = pendingPage.value = 1; });
 watch(() => props.entity.id, () => { clearFilters(); page.value = pendingPage.value = 1; });
 watch([() => props.entity.id, todayIndex, () => calendar.value.days.length], centerDay, { flush: 'post' });
 onMounted(() => {
-  let width = -1, pinnedWidth = -1;
+  let width = -1, previousPinned = -1;
   observer = new ResizeObserver(() => {
     const nextWidth = viewport.value?.clientWidth ?? 0;
-    const nextPinnedWidth = personHeader.value?.getBoundingClientRect().width ?? 0;
-    if (width === nextWidth && pinnedWidth === nextPinnedWidth) return;
+    const nextPinnedWidth = pinnedWidth();
+    if (width === nextWidth && previousPinned === nextPinnedWidth) return;
     width = nextWidth;
-    pinnedWidth = nextPinnedWidth;
+    previousPinned = nextPinnedWidth;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(centerDay);
   });
   if (viewport.value) observer.observe(viewport.value);
   if (personHeader.value) observer.observe(personHeader.value);
+  if (scoreHeader.value) observer.observe(scoreHeader.value);
   centerDay();
 });
 onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); });
@@ -163,13 +188,16 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); });
     <p v-else-if="notice" class="day-notice" role="status">{{ notice }}</p>
     <div ref="viewport" class="daily-table-wrap calendar" role="region" aria-label="Результаты участников по дням" tabindex="0" :style="geometry">
       <table :class="{ 'has-today': todayIndex >= 0 }">
-        <colgroup><col class="person-col" /></colgroup>
+        <colgroup><col class="person-col" /><col class="score-col" /></colgroup>
         <colgroup v-if="todayIndex >= 0"><col class="leading" /></colgroup>
         <colgroup v-for="month in calendar.months" :key="month.key" :span="month.count" class="day-cols" />
         <colgroup v-if="todayIndex >= 0"><col class="trailing" /></colgroup>
         <thead>
           <tr>
             <th ref="personHeader" rowspan="2" scope="col" class="person">Участник</th>
+            <th ref="scoreHeader" rowspan="2" scope="col" class="daily-score" :data-tooltip="'Итого за челлендж, ' + unit">
+              Итого<small>{{ shortUnit }}</small>
+            </th>
             <td v-if="todayIndex >= 0" class="spacer" rowspan="2" aria-hidden="true" />
             <th v-for="month in calendar.months" :key="month.key" scope="colgroup" :colspan="month.count" class="month"><span>{{ month.label }}</span></th>
             <td v-if="todayIndex >= 0" class="spacer" rowspan="2" aria-hidden="true" />
@@ -181,8 +209,12 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); });
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in visible" :key="row.user.id">
+          <tr v-for="row in visible" :key="row.user.id" :class="{ own: row.user.id === currentUser }">
             <th scope="row" class="person"><UserAvatar :user="row.user" compact /></th>
+            <td class="daily-score" :data-tooltip="row.rank + '-е место · ' + format.format(row.score) + ' ' + unit">
+              <strong>{{ format.format(row.score) }}</strong>
+              <small v-if="row.user.id === currentUser" :aria-label="row.rank + '-е место'">№ {{ row.rank }}</small>
+            </td>
             <td v-if="todayIndex >= 0" class="spacer" aria-hidden="true" />
             <td v-for="day in calendar.days" :key="day" :class="{ current: day === today, missing: !row.values.has(day), 'own-day': row.user.id === participant?.user.id }">
               <template v-if="editable(row.user.id, day)">
@@ -207,7 +239,7 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); });
     <p v-if="!calendar.rows.length && filtered" class="daily-empty" role="status">По этим условиям в таблице нет участников.</p>
     <p v-else-if="!calendar.count" class="daily-empty">Результаты пока не добавлены.</p>
     <div v-if="pages > 1" class="daily-pagination">
-      <span>Участники {{ (page - 1) * perPage + 1 }}–{{ Math.min(page * perPage, calendar.rows.length) }} из {{ calendar.rows.length }}</span>
+      <span>Места {{ (page - 1) * perPage + 1 }}–{{ Math.min(page * perPage, calendar.rows.length) }} из {{ calendar.rows.length }}</span>
       <Pagination v-model:page="page" :pages="pages" />
     </div>
     <details v-if="pending.length" class="pending-results">
@@ -263,14 +295,19 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame); });
 .daily-table-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .daily-table-wrap table{width:100%;border-spacing:0;text-align:left;font-size:.78rem;font-variant-numeric:tabular-nums}
 .daily-table-wrap th,.daily-table-wrap td{padding:.45rem .55rem;border-bottom:1px solid #37312d}.daily-table-wrap th{background:#25211e;color:#c0afa0}
-.calendar{container-type:inline-size;overflow-anchor:none;--person:clamp(7.5rem,32cqi,13rem);--day:3.4rem}
-.calendar table{--leading:0px;--trailing:0px;table-layout:fixed;width:calc(var(--person) + var(--days) * var(--day) + var(--leading) + var(--trailing))}
-.calendar table.has-today{--half:calc((100cqi - var(--person) - var(--day)) / 2);--leading:max(0px,calc(var(--half) - var(--before) * var(--day)));--trailing:max(0px,calc(var(--half) - var(--after) * var(--day)))}
-.person-col{width:var(--person)}.day-cols{width:var(--day)}.leading{width:var(--leading)}.trailing{width:var(--trailing)}
+.calendar{container-type:inline-size;overflow-anchor:none;--person:clamp(7.15rem,32cqi,13rem);--score:clamp(3.35rem,12cqi,5rem);--pinned:calc(var(--person) + var(--score));--day:clamp(2.85rem,15cqi,3.4rem)}
+.calendar table{--leading:0px;--trailing:0px;table-layout:fixed;width:calc(var(--pinned) + var(--days) * var(--day) + var(--leading) + var(--trailing))}
+.calendar table.has-today{--half:calc((100cqi - var(--pinned) - var(--day)) / 2);--leading:max(0px,calc(var(--half) - var(--before) * var(--day)));--trailing:max(0px,calc(var(--half) - var(--after) * var(--day)))}
+.person-col{width:var(--person)}.score-col{width:var(--score)}.day-cols{width:var(--day)}.leading{width:var(--leading)}.trailing{width:var(--trailing)}
 .calendar th,.calendar td{text-align:center;border-right:1px solid #34302c;white-space:nowrap}.calendar .spacer{padding:0;border:0}
 .calendar .person{position:sticky;left:0;z-index:1;background:#211f1d;text-align:left;white-space:normal;box-shadow:1px 0 #584d42}
 .calendar tbody .person{padding:.28rem .4rem;font-weight:500}.calendar thead .person{z-index:2}
-.calendar .month{text-align:left;font-weight:600}.month span{position:sticky;left:calc(var(--person) + .55rem);text-transform:capitalize}
+.calendar .daily-score{position:sticky;left:var(--person);z-index:1;padding:.2rem .15rem;background:#27221e;box-shadow:1px 0 #584d42;color:#efc09b;white-space:normal;overflow-wrap:anywhere}
+.calendar .daily-score small{display:block;color:#b9ada0;font-size:.66rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calendar .own .person,.calendar .own .daily-score{background:#38291f;color:#ffad70}
+.calendar .own .person{box-shadow:inset 2px 0 var(--accent)}
+.calendar .month{text-align:left;font-weight:600}.month span{position:sticky;left:calc(var(--pinned) + .55rem);text-transform:capitalize}
+@container (max-width:18rem){.calendar .month{font-size:.68rem}.month span{left:calc(var(--pinned) + .25rem)}}
 .calendar .current{background:#362a20;color:#ffc495}.calendar thead .current{box-shadow:inset 0 -2px #ef984f}
 .calendar td.missing{color:#81796f}.daily-empty,.pending-hint{font-size:.78rem;color:#aa9c90}
 .pending-notice{padding:.75rem 1rem;border:1px solid #73582f;border-radius:.5rem;background:#30271a;color:#e4c38c;font-size:.78rem}.pending-notice p{margin:.35rem 0 0}

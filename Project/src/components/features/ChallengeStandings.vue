@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { challengeStandings } from '@/domain/challengeStandings';
+import ChallengeMetric from '@/components/ui/ChallengeMetric.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import Pagination from '@/components/ui/Pagination.vue';
 
@@ -28,7 +29,7 @@ section.detail-panel(aria-labelledby="team-standings-title")
     span.place {{ (teamPage-1)*pageSize+i+1 }}
     .identity
       RouterLink(:to="`/teams/${row.team.publicId ?? row.team.id}`") {{ row.team.title }}
-      small Участников челленджа: {{ row.members }}
+      ChallengeMetric.members(icon="users" label="Участников челленджа" :value="row.members")
     .score
       strong {{ format(row.score) }} {{ unit }}
       small Цель: {{ format(row.target) }}
@@ -58,6 +59,7 @@ section.detail-panel(aria-labelledby="personal-standings-title")
 .row { padding:.65rem 0; border-top:1px solid #ffffff10; font-variant-numeric:tabular-nums }
 .place { min-width:2ch; text-align:right }
 .identity { min-width:0; flex:1 }
+.identity .members { display:flex; width:fit-content; font-size:.78rem; min-height:1.25rem; color:#c0b5ac }
 .identity a { color:inherit; font-weight:600; overflow-wrap:anywhere }
 .identity a:hover,.own a { color:#ffad74 }
 small { display:block }
