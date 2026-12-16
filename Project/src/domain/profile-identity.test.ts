@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { identityDraft, identityPatch, identitySavedFields } from './profile-identity';
+import { hasActiveTeam, identityDraft, identityPatch, identitySavedFields } from './profile-identity';
 
 describe('profile identity editing', () => {
   it('prefills the simple legacy first/last convention without persisting inferred parts', () => {
@@ -49,4 +49,11 @@ describe('profile identity editing', () => {
       expect(() => identityPatch({ ...draft, birthDate }, draft, '2026-11-13')).toThrow('дату рождения');
     }
   });
+});
+
+it('checks current membership from either compact or full profiles', () => {
+  expect(hasActiveTeam({hasActiveTeam:true})).toBe(true);
+  expect(hasActiveTeam({activeTeams:[{id:'my-team'}]})).toBe(true);
+  expect(hasActiveTeam({activeTeams:[]})).toBe(false);
+  expect(hasActiveTeam({hasActiveTeam:false})).toBe(false);
 });

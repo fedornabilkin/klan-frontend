@@ -4,6 +4,12 @@ import { accessLevels, capabilities, type AccessSummary } from '@shared/access';
 import { isCalendarDate, normalizeProfileEntries } from '@shared/profile-entries';
 
 type Dict = Record<string, unknown>;
+
+function teamPosition(value: unknown): User['teamPosition'] {
+  return value === 'captain' || value === 'firstDeputy' || value === 'secondDeputy' || value === 'deputy'
+    ? value : undefined;
+}
+
 export class InvalidDtoError extends Error {
   constructor(field: string) { super(`Некорректные данные сервера: ${field}`); this.name = 'InvalidDtoError'; }
 }
@@ -85,7 +91,7 @@ function buildLocation(value: unknown): Location {
 export class UserModel implements User {
   telegramLinked?: boolean;
   id!: string; publicId?: number; name!: string; username?: string; callsign?: string; role!: User['role']; bio!: string;
-  firstName?: string; lastName?: string; middleName?: string; birthDate!: string | null; clanJoinedOn!: string | null; activeTeams!: ProfileTeamSummary[]; hasActiveTeam?: boolean; isTeamLeader?: boolean;
+  firstName?: string; lastName?: string; middleName?: string; birthDate!: string | null; clanJoinedOn!: string | null; activeTeams!: ProfileTeamSummary[]; hasActiveTeam?: boolean; isTeamLeader?: boolean; teamPosition?: User['teamPosition'];
   location!: Location; tags!: Tag[]; initials!: string; color!: string;
   facts!: ProfileEntry[]; interests!: string[]; achievements!: ProfileEntry[];
   stats!: User['stats']; joinedAt!: string;
@@ -114,7 +120,7 @@ export class UserBuilder {
       firstName: dto.firstName == null ? undefined : string(dto.firstName, 'user.firstName'),
       lastName: dto.lastName == null ? undefined : string(dto.lastName, 'user.lastName'),
       middleName: dto.middleName == null ? undefined : string(dto.middleName, 'user.middleName'),
-      isTeamLeader: dto.isTeamLeader === true,
+      isTeamLeader: dto.isTeamLeader === true, teamPosition: teamPosition(dto.teamPosition),
       hasActiveTeam: typeof dto.hasActiveTeam === 'boolean' ? dto.hasActiveTeam : undefined,
       telegramLinked: typeof dto.telegramLinked === 'boolean' ? dto.telegramLinked : undefined,
       birthDate: profileDate(dto.birthDate, 'user.birthDate'), clanJoinedOn: profileDate(dto.clanJoinedOn, 'user.clanJoinedOn'),
@@ -154,7 +160,9 @@ function buildParticipation(value: unknown, person: (value: unknown) => User, te
   if (target !== undefined && target < 0) throw new InvalidDtoError('participant.target');
   const teamRole = dto.teamRole;
   if (teamRole != null && teamRole !== 'captain' && teamRole !== 'deputy' && teamRole !== 'member') throw new InvalidDtoError('participant.teamRole');
-  return { user: person(dto.user), ...(teamRole && { teamRole }), team: team(dto.team), items: array(dto.items, buildItem, 'participant.items'), comment: dto.comment == null ? undefined : string(dto.comment, 'participant.comment'), target };
+  return { user: person(dto.user), ...(teamRole && { teamRole }),
+    ...(teamRole === 'deputy' && dto.deputyOrder != null && {deputyOrder:number(dto.deputyOrder, 'participant.deputyOrder')}),
+    team: team(dto.team), items: array(dto.items, buildItem, 'participant.items'), comment: dto.comment == null ? undefined : string(dto.comment, 'participant.comment'), target };
 }
 function buildResult(value: unknown, person: (value: unknown) => User, team: typeof buildTeam): ChallengeResult {
   const dto = object(value, 'result');
@@ -257,7 +265,7 @@ function buildIdentity(dto: Record<string, unknown>) {
     firstName: typeof dto.firstName === 'string' ? dto.firstName : undefined,
     lastName: typeof dto.lastName === 'string' ? dto.lastName : undefined,
     callsign: typeof dto.callsign === 'string' ? dto.callsign : undefined,
-    hasActiveTeam: dto.hasActiveTeam === true, isTeamLeader: dto.isTeamLeader === true,
+    hasActiveTeam: dto.hasActiveTeam === true, isTeamLeader: dto.isTeamLeader === true, teamPosition: teamPosition(dto.teamPosition),
     initials: string(dto.initials, 'user.initials'), color: string(dto.color, 'user.color'),
   };
 }

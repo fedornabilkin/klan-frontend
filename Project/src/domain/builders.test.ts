@@ -15,6 +15,18 @@ describe('DTO → Builder → Domain', () => {
     const team = new EntityBuilder().from({id:'team', type:'teams', title:'Команда', people:[captain], participants:[{user:0,teamRole:'captain'}]}).build();
     expect(team.participants[0]?.user.isTeamLeader).toBe(true);
   });
+  it('keeps current team positions separate from roles on historical rosters', () => {
+    const actor = {...user, initials:'ИП', color:'#999', hasActiveTeam:true, isTeamLeader:true, teamPosition:'secondDeputy'};
+    const team = new EntityBuilder().from({id:'past',type:'teams',title:'Архив',status:'archived',
+      people:[actor],participants:[{user:0,teamRole:'captain'}]}).build();
+    expect(team.participants[0]?.user.teamPosition).toBe('secondDeputy');
+    const activity = buildActivity({id:'a', createdAt:'2026-01-01',action:'вышел',actor,
+      target:{title:'Профиль',path:'/users/3',user:{...actor,id:'3',teamPosition:'firstDeputy'}}});
+    expect(activity.actor.teamPosition).toBe('secondDeputy');
+    expect(activity.target?.user?.teamPosition).toBe('firstDeputy');
+    expect(new UserBuilder().from({...user,teamPosition:'captain'}).build().teamPosition).toBe('captain');
+    expect(new UserBuilder().from({...user,teamPosition:'invalid'}).build().teamPosition).toBeUndefined();
+  });
   it('only treats a confirmed Telegram binding as linked, regardless of the contact username', () => {
     const linked = (fields: object) => new UserBuilder().from({ ...user, ...fields }).build().telegramLinked;
     expect(linked({ telegramLinked: true })).toBe(true);

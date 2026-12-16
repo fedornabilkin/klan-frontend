@@ -18,7 +18,8 @@ const roleButtons = [
 ] as const;
 type Action = TeamRole | 'exclude';
 const roster = computed(() => [...props.team.participants].sort((a,b) => order[a.teamRole ?? 'member'] - order[b.teamRole ?? 'member']
-  || names.compare(displayProfileName(a.user), displayProfileName(b.user)) || a.user.id.localeCompare(b.user.id)));
+  || (a.teamRole === 'deputy' ? (a.deputyOrder ?? 0) - (b.deputyOrder ?? 0)
+    : names.compare(displayProfileName(a.user), displayProfileName(b.user)) || a.user.id.localeCompare(b.user.id))));
 const pending = ref<{ userId: string; wasRole: TeamRole; action: Action; label: string } | null>(null);
 const selected = computed(() => roster.value.find(p => p.user.id === pending.value?.userId));
 const captain = computed(() => roster.value.find(p => p.teamRole === 'captain'));

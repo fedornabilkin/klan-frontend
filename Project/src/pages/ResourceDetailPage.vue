@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { NButton, NSkeleton } from 'naive-ui';
 import type { ApiResponse, Entity, Resource, User } from '@shared/contracts';
 import { userPath } from '@shared/user-links';
-import type { IdentitySavedField } from '@/domain/profile-identity';
+import { hasActiveTeam, type IdentitySavedField } from '@/domain/profile-identity';
 import { EntityBuilder } from '@/domain/builders';
 import { communityService } from '@/services/community';
 import { api } from '@/services/api';
@@ -46,6 +46,8 @@ const showEditor=ref(false);const showItems=ref(false);const showJoin=ref(false)
 const user=computed(()=>record.value as User);const entity=computed(()=>record.value as Entity);
 const isOwn=computed(()=>resource.value==='users'&&record.value?.id===auth.user?.id);
 const participant=computed(()=>resource.value==='users'?undefined:entity.value?.participants.find(p=>p.user.id===auth.user?.id));
+const canJoinTeam = computed(() => resource.value === 'teams' && entity.value?.status === 'active'
+  && !!auth.user && !hasActiveTeam(auth.user) && !participant.value);
 const canEdit=computed(()=>auth.can('content.manage')||(resource.value==='feedback'&&entity.value?.author?.id===auth.user?.id));
 const hasRead=computed(()=>entity.value?.readers?.some(u=>u.id===auth.user?.id)||false);
 const readAction = computed(() => hasRead.value ? 'Снять отметку' : 'Прочитал');
@@ -209,7 +211,7 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
             span.challenge-participation(v-if="['teams', 'events'].includes(resource) && participant")
               Icon(name="circle-check")
               | Вы участвуете
-            NButton(v-else-if="resource === 'teams' && !ended" type="primary" size="small" :loading="busy" @click="join") Вступить в команду
+            NButton(v-else-if="canJoinTeam && !ended" type="primary" size="small" :loading="busy" @click="join") Вступить в команду
             span.challenge-participation(v-else-if="resource === 'challenges' && participant" tabindex="0" :data-tooltip="participant.team ? 'Вы участвуете за ' + participant.team.title : 'Вы участвуете лично'")
               Icon(name="circle-check")
               | Участвую
