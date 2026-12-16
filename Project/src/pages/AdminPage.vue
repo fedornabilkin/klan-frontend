@@ -15,6 +15,7 @@ import Pagination from '@/components/ui/Pagination.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import EntityEditorModal from '@/components/features/EntityEditorModal.vue'
+import TelegramProfileClaims from '@/components/features/TelegramProfileClaims.vue'
 import ConfirmDeleteModal from '@/components/features/ConfirmDeleteModal.vue'
 
 const route = useRoute()
@@ -72,6 +73,7 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
       RouterLink(v-if="auth.can('analytics.read')" to="/admin/analytics")
         Icon(name="chart-simple")
         | Аналитика сообщества и участников
+    TelegramProfileClaims(v-if="resource === 'users' && auth.can('members.manage')")
     .admin-toolbar
       NSelect.admin-resource(:value="resource" :options="resources" aria-label="Тип записей" @update:value="changeResource")
       NInput.admin-search(v-model:value="filters.q" placeholder="Найти запись (от 3 символов)" clearable aria-label="Поиск записей")

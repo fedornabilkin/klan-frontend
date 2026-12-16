@@ -2,7 +2,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { NButton, NModal, NSpin } from 'naive-ui';
-import type { ApiResponse, User } from '@shared/contracts';
+import { telegramProfiles, type ProfileChoice } from '@/services/telegramProfiles';
+import type { ApiResponse } from '@shared/contracts';
 import { ApiError, api, errorMessage } from '@/services/api';
 import { useAuthStore } from '@/stores/auth';
 import Icon from '@/components/ui/Icon.vue';
@@ -20,7 +21,10 @@ const error = ref('');
 const challenge = ref<Challenge>();
 const showTelegram = ref(false);
 const telegramError = ref('');
-const outcome = ref<'expired' | 'rejected' | 'denied' | 'error'>();
+const outcome = ref<'expired' | 'rejected' | 'denied' | 'conflict' | 'declined' | 'error'>();
+const choice = ref<ProfileChoice>();
+const selected = ref<number | null>();
+const reference = ref('');
 const clock = ref(Date.now());
 let timer: ReturnType<typeof setTimeout> | undefined;
 let ticker: ReturnType<typeof setInterval> | undefined;
@@ -33,7 +37,9 @@ const countdown = computed(() => {
   return `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
 });
 const outcomeMessage = computed(() => ({
-  expired: 'Время подтверждения истекло.',
+  expired: reference.value ? 'Время входа истекло. После одобрения заявки войдите через Telegram ещё раз.' : 'Время подтверждения истекло.',
+  conflict: 'Этот логин Telegram уже указан в Клане. Для проверки привязки обратитесь к администратору. Новый профиль не создан.',
+  declined: 'Администратор отклонил привязку. Уточните у него, какой профиль выбрать.',
   rejected: 'Вы отклонили вход в Telegram.',
   denied: 'Не удалось подтвердить доступ к Клану.',
   error: 'Не удалось завершить вход.',
@@ -82,18 +88,24 @@ async function poll(request: Challenge, signal: AbortSignal): Promise<void> {
   if (signal.aborted) return;
   if (Date.now() >= Date.parse(request.expiresAt)) { finish('expired'); return; }
   try {
-    const response = await api.get<ApiResponse<{ status: string; user?: User }>>(`/auth/telegram/status/${request.id}`, undefined, signal);
+    const data = await telegramProfiles.status(request.id, signal);
     if (signal.aborted) return;
     telegramError.value = '';
-    if (response.data.status === 'approved' && response.data.user) {
+    if (data.status === 'approved') {
       finish(undefined);
       showTelegram.value = false;
-      auth.setUser(response.data.user);
+      auth.setUser(data.user);
       await router.replace(destination.value);
       return;
     }
-    if (response.data.status === 'expired' || response.data.status === 'rejected' || response.data.status === 'denied') {
-      finish(response.data.status);
+    if (data.status === 'choose') {
+      choice.value = data.choice;
+      selected.value = undefined;
+      return;
+    }
+    if (data.status === 'review') reference.value = data.reference;
+    else if (data.status !== 'pending') {
+      finish(data.status);
       return;
     }
   } catch (cause) {
@@ -105,19 +117,39 @@ async function poll(request: Challenge, signal: AbortSignal): Promise<void> {
     }
     telegramError.value = 'Проверяем подтверждение повторно…';
   }
-  timer = setTimeout(() => { void poll(request, signal); }, 1800);
+  timer = setTimeout(() => { void poll(request, signal); }, reference.value ? 4000 : 1800);
+}
+async function submitProfile() {
+  const request = challenge.value;
+  const signal = currentPoll?.signal;
+  if (!request || !signal || signal.aborted || busy.value || selected.value === undefined) return;
+  busy.value = true;
+  try {
+    await telegramProfiles.select(request.id, selected.value);
+    if (signal.aborted) return;
+    choice.value = undefined;
+    await poll(request, signal);
+  } catch (cause) {
+    if (signal.aborted) return;
+    telegramError.value = errorMessage(cause);
+    finish('error');
+  } finally { busy.value = false; }
 }
 function waitForTelegram(request: Challenge): void {
   challenge.value = request;
   saveChallenge(request);
   clock.value = Date.now();
-  ticker = setInterval(() => { clock.value = Date.now(); }, 1000);
+  ticker = setInterval(() => {
+    clock.value = Date.now();
+    if (choice.value && !busy.value && clock.value >= Date.parse(request.expiresAt)) finish('expired');
+  }, 1000);
   currentPoll = new AbortController();
   void poll(request, currentPoll.signal);
 }
 async function startTelegram(): Promise<void> {
   stopPolling();
   saveChallenge();
+  choice.value = undefined; selected.value = undefined; reference.value = '';
   busy.value = true;
   error.value = ''; telegramError.value = ''; outcome.value = undefined; challenge.value = undefined; showTelegram.value = true;
   try {
@@ -219,6 +251,27 @@ onUnmounted(() => { disposed = true; controller.abort(); stopPolling(); });
     template(v-else-if="outcome")
       p(role="status") {{ outcomeMessage }}
       n-button(type="primary" @click="startTelegram") Начать заново
+    .login-match(v-else-if="choice")
+      h3 Выберите свой профиль
+      p {{ choice.allowNew ? 'Мы нашли совпадения по имени и фамилии. Если вы уже в Клане, выберите свою карточку.' : 'Этот логин Telegram уже указан в профиле. Если профиль ваш, выберите его для привязки.' }}
+      .login-options(role="radiogroup" aria-label="Ваш профиль")
+        label(v-for="item in choice.candidates" :key="item.publicId")
+          input(type="radio" name="profile" v-model="selected" :value="item.publicId")
+          span
+            strong {{ item.name }}
+            small {{ [item.callsign, 'ID ' + item.publicId].filter(Boolean).join(' · ') }}
+        label(v-if="choice.allowNew")
+          input(type="radio" name="profile" v-model="selected" :value="null")
+          span Моего профиля нет, создать новый
+      p(v-if="selected !== null") Привязку подтвердит администратор. Если возникла ошибка, свяжитесь с ним.
+      n-button(type="primary" block :disabled="selected === undefined" @click="submitProfile") {{ selected === null ? 'Создать профиль' : 'Запросить привязку' }}
+      small До конца входа · {{ countdown }}
+    .login-match(v-else-if="reference" role="status")
+      h3 Ждём подтверждения администратора
+      strong Заявка № {{ reference }}
+      p Свяжитесь с администратором Клана привычным способом и назовите номер заявки. Код входа сообщать не нужно.
+      p Если администратор подтвердит привязку до конца отсчёта, вход завершится автоматически. Можно закрыть окно и войти после одобрения.
+      small До конца входа · {{ countdown }}. Заявка действует сутки.
     .login-modal-layout(v-else-if="challenge")
       .login-modal-actions
         .login-code
@@ -233,7 +286,7 @@ onUnmounted(() => { disposed = true; controller.abort(); stopPolling(); });
           span Ждём подтверждения · {{ countdown }}
       .login-instructions
         p При первом обращении к боту нажмите «Старт».
-        p Сверьте код с сообщением бота и нажмите «Авторизоваться». Затем вернитесь сюда. Сайт войдёт автоматически.
+        p Сверьте код с сообщением бота и нажмите «Авторизоваться». Затем вернитесь сюда. Если найдём похожие профили, предложим выбрать свой.
     p.login-modal-error(v-if="telegramError" role="status") {{ telegramError }}
 </template>
 
@@ -262,6 +315,14 @@ onUnmounted(() => { disposed = true; controller.abort(); stopPolling(); });
 .login-telegram { min-height: 3rem; display: flex; align-items: center; justify-content: center; gap: .65rem; border-radius:var(--control-radius); background: var(--accent); text-decoration: none; color: #151b12; font-size: .85rem; font-weight: 800; }
 .login-telegram-button { font-weight: 800; }
 .login-config-note { color: #af9d78; font-size: .73rem; line-height: 1.7; }
+.login-match { display:grid; gap:.9rem; font-size:.88rem; line-height:1.55; overflow-wrap:anywhere }
+.login-match h3, .login-match p { margin:0 }
+.login-match p, .login-match small { color:var(--muted) }
+.login-options { display:grid; gap:.5rem; max-height:36dvh; overflow:auto }
+.login-options label { display:flex; gap:.75rem; align-items:center; padding:.75rem; border:1px solid var(--border); border-radius:var(--control-radius); cursor:pointer }
+.login-options label:has(:checked) { border-color:var(--accent); background:#ff7f1910 }
+.login-options input { accent-color:var(--accent); width:1.1rem; height:1.1rem; flex-shrink:0; margin:0 }
+.login-options small { display:block }
 .login-modal-layout { display: grid; gap: 1rem; }
 .login-modal-actions { display: grid; gap: .5rem; }
 .login-code { display: grid; gap: .25rem; text-align: center; padding: .6rem; background: #87867519; border-radius: .6rem; }
