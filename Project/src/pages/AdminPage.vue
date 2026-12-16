@@ -101,6 +101,9 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
       template(v-else-if="rows.length")
         .admin-row(v-for="entity in rows" :key="entity.id" :class="{ 'admin-member': 'name' in entity }")
           UserAvatar.admin-row-main(v-if="'name' in entity" :user="entity")
+            template(#badge)
+              span.admin-telegram(v-if="entity.telegramLinked" role="img" aria-label="Telegram привязан" data-tooltip="Telegram привязан" data-tooltip-detail)
+                Icon(name="telegram")
             span.admin-city {{ entity.location.city || 'Город не указан' }}
           .admin-row-main(v-else)
             RouterLink.admin-title(:to="`/${resource}/${entity.publicId ?? entity.id}`") {{ titleOf(entity) }}
@@ -156,6 +159,11 @@ watch(resource, () => { ++editRequest; selected.value = null; editorOpen.value =
 .admin-row-actions { display: flex; gap: .5rem; }
 .admin-member { padding-block: .5rem; }
 .admin-member .admin-row-actions { flex: none; }
+.admin-telegram {
+  position: absolute; top: -.25rem; right: -.25rem; display: grid; place-items: center;
+  width: 1.125rem; height: 1.125rem; border-radius: 50%; font-size: .65rem;
+  color: #fff; background: #168ac4; box-shadow: 0 0 0 2px var(--surface);
+}
 .admin-member :deep(.user-avatar-copy:has(.user-avatar-callsign)) {
   display: grid; flex: 1; grid-template-columns: fit-content(45%) minmax(0, 1fr); align-items: baseline;
 }

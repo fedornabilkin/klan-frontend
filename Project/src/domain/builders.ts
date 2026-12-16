@@ -83,6 +83,7 @@ function buildLocation(value: unknown): Location {
 }
 
 export class UserModel implements User {
+  telegramLinked?: boolean;
   id!: string; publicId?: number; name!: string; username?: string; callsign?: string; role!: User['role']; bio!: string;
   firstName?: string; lastName?: string; middleName?: string; birthDate!: string | null; clanJoinedOn!: string | null; activeTeams!: ProfileTeamSummary[]; hasActiveTeam?: boolean;
   location!: Location; tags!: Tag[]; initials!: string; color!: string;
@@ -114,6 +115,7 @@ export class UserBuilder {
       lastName: dto.lastName == null ? undefined : string(dto.lastName, 'user.lastName'),
       middleName: dto.middleName == null ? undefined : string(dto.middleName, 'user.middleName'),
       hasActiveTeam: typeof dto.hasActiveTeam === 'boolean' ? dto.hasActiveTeam : undefined,
+      telegramLinked: typeof dto.telegramLinked === 'boolean' ? dto.telegramLinked : undefined,
       birthDate: profileDate(dto.birthDate, 'user.birthDate'), clanJoinedOn: profileDate(dto.clanJoinedOn, 'user.clanJoinedOn'),
       activeTeams: array(dto.activeTeams, buildProfileTeam, 'user.activeTeams'),
       bio: string(dto.bio, 'user.bio', ''), location: buildLocation(dto.location),

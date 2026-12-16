@@ -75,10 +75,13 @@ function out(event: PointerEvent) {
   const next = trigger(event.relatedTarget);
   schedule(next ?? trigger(document.activeElement));
 }
-function focus(event: FocusEvent) {
-  if (!(tapped && event.target instanceof Element && event.target.contains(tapped))) schedule(trigger(event.target), 0);
+function scheduleFocus(target: EventTarget | null) {
+  // Both focusout and focusin can target the profile link while a nested badge is being tapped.
+  if (tapped && target instanceof Element && target.contains(tapped)) return;
+  schedule(trigger(target), 0);
 }
-function blur(event: FocusEvent) { schedule(trigger(event.relatedTarget), 0); }
+function focus(event: FocusEvent) { scheduleFocus(event.target); }
+function blur(event: FocusEvent) { scheduleFocus(event.relatedTarget); }
 function press(event: PointerEvent) {
   tapped = event.pointerType === 'touch' ? trigger(event.target) : null;
   if (tapped) void show(tapped);
