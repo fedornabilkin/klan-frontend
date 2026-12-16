@@ -7,6 +7,7 @@ import StatusBadge from '@/components/ui/StatusBadge.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 
 const props = defineProps<{ entity?: Entity; status?: string }>();
+const isTeam = computed(() => props.entity?.type === 'teams');
 const showPublication = computed(() => props.entity?.type !== 'challenges' && props.entity?.type !== 'events');
 const published = computed(() => {
   if (!showPublication.value) return '';
@@ -18,21 +19,25 @@ const published = computed(() => {
 
 <template lang="pug">
 article.detail-card.detail-panel
-  header.detail-card-head(:class="{ 'stacked-head': entity?.type === 'books' || entity?.type === 'teams' }")
+  header.detail-card-head(:class="{ 'stacked-head': entity?.type === 'books', 'team-head': isTeam }")
     .detail-card-title(:class="{ 'with-leading': $slots.leading }")
       slot(name="leading")
       slot(name="title")
         EntityTitle(v-if="entity?.status && entity.type !== 'books'" :title="entity.title" :status="status ?? entity.status")
         h1(v-else-if="entity") {{ entity.title }}
+    .team-badges(v-if="entity && isTeam")
+      StatusBadge(:status="status ?? entity.status")
+      slot(name="participation")
     .publication(v-if="entity && (published || entity.status || (showPublication && entity.author))")
       .publication-line
+        slot(name="kind")
         time(v-if="published" :datetime="entity.createdAt" :aria-label="'Опубликовано: ' + published" data-tooltip="Дата публикации · ваше время")
           Icon(name="calendar")
           | {{ published }}
-        StatusBadge(v-if="entity.status && entity.type !== 'books'" :status="status ?? entity.status")
+        StatusBadge(v-if="!isTeam && entity.status && entity.type !== 'books'" :status="status ?? entity.status")
       .publication-author(v-if="showPublication && entity.author")
         span {{ entity.type === 'books' ? 'Добавил' : 'Автор публикации' }}
-        UserAvatar(:user="entity.author")
+        UserAvatar(:user="entity.author" :compact="isTeam")
   .detail-card-body
     slot
   footer.detail-card-actions(v-if="$slots.actions")
@@ -65,4 +70,10 @@ article.detail-card.detail-panel
   .publication-line time :deep(svg) { display: none; }
   .publication-author { flex-direction: column; align-items: flex-end; }
 }
+.team-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.45rem .6rem }
+.team-badges { grid-area:1 / 2 / span 2; display:grid; justify-items:end; gap:.35rem }
+.team-head .publication { max-width:100%; justify-items:start }
+.team-head .publication-line, .team-head .publication-author { flex-flow:row wrap; justify-content:start; align-items:center }
+.team-head .publication-line time { font-size:.69rem }
+.team-head + .detail-card-body { margin-top:.75rem }
 </style>

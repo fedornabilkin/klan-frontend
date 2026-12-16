@@ -172,10 +172,16 @@ async function logout() {
 .is-compact + .account-error { position: sticky; top: var(--compact-header-height); z-index: 29 }
 .topbar-start{min-width:0;flex:1 1 auto}.breadcrumbs{min-width:0;overflow:hidden;white-space:nowrap}.breadcrumbs>a,.breadcrumbs>span{overflow:hidden;text-overflow:ellipsis;min-width:0}.breadcrumbs>svg{flex-shrink:0}.topbar-actions{min-width:0;flex:0 1 auto}.topbar-account{display:flex;align-items:center;gap:.25rem;min-width:0;border-left:1px solid var(--border);padding-left:.8rem}.account-profile{display:flex;align-items:center;gap:.7rem;min-width:0;border-radius:.35rem}.account-profile :deep(.avatar){flex-shrink:0}.account-caption{display:flex;flex-direction:column;gap:.2rem;min-width:0;max-width:20rem;text-align:right}.account-caption strong{font-size:.73rem;font-weight:700;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.account-caption span{font-size:.59rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.account-profile:hover .account-caption strong{color:var(--accent)}.account-logout{margin-left:.25rem}.account-error{margin:0;padding:.7rem 1rem;color:#f2a19b;background:#42231e;border-bottom:1px solid #694138;font-size:.8rem;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:75rem){.private-badge{display:none}.account-caption{max-width:15rem}}
-@media(max-width:40rem){.topbar{gap:.4rem;padding-inline:.75rem}.topbar-start{flex:0 0 auto}.breadcrumbs,.header-rules{display:none}.topbar-actions{flex:1 1 auto;justify-content:flex-end;gap:.35rem}.topbar-account{max-width:100%;padding-left:.5rem}.account-profile{gap:.45rem;min-width:0}.account-caption{max-width:calc(100vw - 11.5rem)}.account-caption strong{font-size:.68rem}.account-caption span{font-size:.55rem}.account-logout{margin-left:0}.account-error{padding-inline:.75rem}}
+@media(max-width:40rem){.topbar{gap:.4rem}.topbar-start{flex:0 0 auto}.breadcrumbs,.header-rules{display:none}.topbar-actions{flex:1 1 auto;justify-content:flex-end;gap:.35rem}.topbar-account{max-width:100%;padding-left:.5rem}.account-profile{gap:.45rem;min-width:0}.account-caption{max-width:calc(100vw - 11.5rem)}.account-caption strong{font-size:.68rem}.account-caption span{font-size:.55rem}.account-logout{margin-left:0}}
 @media(max-width:40rem){
   .topbar{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
   .topbar-actions{grid-area:1/2}
+}
+
+@media (max-width: 40rem), (pointer: coarse) and (max-width: 64rem) and (max-height: 32rem) {
+  .main-content, .topbar, .app-footer, .account-error {
+    padding-inline: max(.625rem, env(safe-area-inset-left)) max(.625rem, env(safe-area-inset-right));
+  }
 }
 
 .mobile-brand, .mobile-nav { display: none }
@@ -183,7 +189,7 @@ async function logout() {
   .account-profile :deep(.user-avatar-copy),
   .breadcrumbs, .mobile-menu { display: none }
   .topbar-start { grid-area: 1/1 }
-  .topbar { --expanded-height: 3.95rem; padding-inline: 1rem; border: 0 }
+  .topbar { --expanded-height: 3.95rem; border: 0 }
   .mobile-brand { display: flex; align-items: center; min-height: 2.75rem }
   .mobile-brand img { width: clamp(4.5rem, 24vw, 6rem); height: auto; }
   .main-content { padding-top: .75rem }

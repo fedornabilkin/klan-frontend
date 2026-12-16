@@ -16,7 +16,7 @@ import Icon from '@/components/ui/Icon.vue';
 import DetailCard from '@/components/features/DetailCard.vue';
 import EntityLikeButton from '@/components/features/EntityLikeButton.vue';
 import FeedbackStatusActions from '@/components/features/FeedbackStatusActions.vue';
-import ChallengeMetric from '@/components/ui/ChallengeMetric.vue';
+import TeamChallengeMetrics from '@/components/features/TeamChallengeMetrics.vue';
 import ProfileTextEditor from '@/components/features/ProfileTextEditor.vue';
 import ProfileIdentityEditor from '@/components/features/ProfileIdentityEditor.vue';
 import ProfileLocationEditor from '@/components/features/ProfileLocationEditor.vue';
@@ -207,12 +207,18 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
         DetailCard(:key="entity.id" :entity="entity" :status="entity.status === 'active' && ended ? 'completed' : entity.status")
           template(v-if="entity.likes" #leading)
             EntityLikeButton(:entity="entity" :summary="entity.likes")
-          .details-heading
-            span.profile-eyebrow {{ ['books','teams'].includes(resource) ? resourceMeta[resource].singular : [resourceMeta[resource].singular, categoryLabels[entity.category] || entity.category].filter(Boolean).join(' · ') }}
-            span.challenge-participation(v-if="['teams', 'events'].includes(resource) && participant")
+          template(v-if="resource === 'teams'" #kind)
+            span.profile-eyebrow {{ resourceMeta.teams.singular }}
+          template(v-if="resource === 'teams'" #participation)
+            span.challenge-participation(v-if="participant")
+              Icon(name="circle-check")
+              | Участвую
+            NButton(v-else-if="canJoinTeam && !ended" type="primary" size="small" aria-label="Вступить в команду" :loading="busy" @click="join") Вступить
+          .details-heading(v-if="resource !== 'teams'")
+            span.profile-eyebrow {{ resource === 'books' ? resourceMeta[resource].singular : [resourceMeta[resource].singular, categoryLabels[entity.category] || entity.category].filter(Boolean).join(' · ') }}
+            span.challenge-participation(v-if="resource === 'events' && participant")
               Icon(name="circle-check")
               | Вы участвуете
-            NButton(v-else-if="canJoinTeam && !ended" type="primary" size="small" :loading="busy" @click="join") Вступить в команду
             span.challenge-participation(v-else-if="resource === 'challenges' && participant" tabindex="0" :data-tooltip="participant.team ? 'Вы участвуете за ' + participant.team.title : 'Вы участвуете лично'")
               Icon(name="circle-check")
               | Участвую
@@ -220,12 +226,16 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
           p.prose(v-if="resource === 'books' && entity.bookAuthor") Автор книги — {{ entity.bookAuthor }}
           p.prose(v-if="entity.description") {{ entity.description }}
           p.prose(v-if="entity.content") {{ entity.content }}
-          TeamTags(v-if="resource === 'teams' && entity.tags.length" :tags="entity.tags")
+          .team-interests(v-if="resource === 'teams' && (entity.tags.length || canEdit)")
+            TeamTags(v-if="entity.tags.length" :tags="entity.tags")
+            NButton.team-edit(v-if="canEdit" secondary size="small" aria-label="Изменить запись" data-tooltip="Изменить запись" @click="showEditor = true")
+              template(#icon)
+                Icon(name="pen")
           .profile-tags(v-else-if="entity.tags.length")
             span(v-for="tag in entity.tags" :key="tag.id") {{ tag.name }}
           TeamChallengeProgress(v-if="resource === 'teams'" :key="entity.id" :active="entity.activeTeamChallenges" :finished="entity.teamChallenges")
           ChallengeInfo(v-if="resource === 'challenges'" :entity="entity" :period="resultPeriod" :participating="!!participant" :can-edit="canEdit" :ended="ended" :busy="busy" @edit="showEditor = true" @record="showResult = true" @join="join" @leave="leave")
-          template(v-if="canEdit && resource !== 'challenges'" #actions)
+          template(v-if="canEdit && resource !== 'challenges' && resource !== 'teams'" #actions)
             NButton(secondary size="small" aria-label="Изменить запись" data-tooltip="Изменить запись" @click="showEditor = true")
               template(#icon)
                 Icon(name="pen")
@@ -248,6 +258,12 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
           ChallengeStandings(:standings="standings" :challenge-id="entity.id" :unit="entity.goal?.unit || 'ед.'" :personal-goal="entity.goal?.target ?? 0" :current-user="auth.user?.id")
           ChallengeResultsSection(:key="`results-${entity.id}`" :entity="entity" :current-user="auth.user?.id" :participant="participant" :period="resultPeriod" @saved="daySaved")
         TeamRoster(v-if="resource === 'teams'" :key="entity.id" :team="entity" :manage="auth.can('members.manage')" @saved="rosterSaved")
+        section.detail-panel.team-challenges(v-if="resource === 'teams'")
+          h2 Пройденные челленджи
+          article(v-for="challenge in entity.teamChallenges" :key="challenge.id")
+            RouterLink(:to="`/challenges/${challenge.publicId ?? challenge.id}`") {{ challenge.title }}
+            TeamChallengeMetrics(:challenge="challenge")
+          p.empty-inline(v-if="!entity.teamChallenges?.length") У команды пока нет завершённых челленджей.
         section.detail-panel(v-if="resource === 'events'")
           .section-heading
             h2 Участники
@@ -261,7 +277,7 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
               .participant-items(v-if="part.items?.length")
                 span(v-for="item in part.items" :key="item.id") {{ item.name }} × {{ item.quantity || 1 }}
             p.empty-inline(v-if="!entity.participants.length") Здесь пока никого. Присоединяйтесь первым.
-      aside.detail-side
+      aside.detail-side(:class="{ 'team-side': resource === 'teams' }")
         section.detail-panel.action-panel(v-if="resource === 'events'")
           .info-row(v-if="entity.schedule")
             Icon(name="calendar")
@@ -298,14 +314,6 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
             | Вещи и комментарий
           p.closed-notice(v-if="ended") Участие завершено
           NButton.leave-button(v-if="participant && !ended" quaternary block :loading="busy" @click="leave") Отменить участие
-        section.detail-panel.team-challenges(v-if="resource === 'teams'")
-          h2 Пройденные челленджи
-          article(v-for="challenge in entity.teamChallenges" :key="challenge.id")
-            RouterLink(:to="`/challenges/${challenge.publicId ?? challenge.id}`") {{ challenge.title }}
-            .finished-metrics
-              ChallengeMetric(icon="trophy" label="Результат команды" :value="challenge.score" :unit="challenge.unit")
-              ChallengeMetric(v-if="challenge.target != null" icon="bullseye" label="Цель команды" :value="challenge.target" :unit="challenge.unit")
-          p.empty-inline(v-if="!entity.teamChallenges?.length") У команды пока нет завершённых челленджей.
         section.detail-panel.personal-score(v-if="resource === 'challenges' && participant")
           .personal-heading
             h2 Мой результат
@@ -345,9 +353,12 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
 .goal-completion progress::-webkit-progress-bar { background: #392c22; }
 .goal-completion progress::-webkit-progress-value { background: var(--accent); }
 .goal-completion progress::-moz-progress-bar { background: var(--accent); }
-.finished-metrics{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .85rem}
+@media(max-width:45rem){.detail-columns .team-side{display:none}}
+.team-interests{display:flex;align-items:center;gap:.5rem;margin-top:.75rem}
+.team-interests .team-tags{flex:1;margin-top:0}
+.detail-panel .team-interests .team-edit{flex:none;margin-left:auto;min-height:2.25rem;width:2.25rem;padding:0}
 
-.team-challenges article{display:grid;gap:.25rem;font-size:.8rem;color:var(--muted);padding:.6rem 0}.team-challenges article+article{border-top:1px solid var(--border)}.team-challenges article a{font-weight:650;color:#edb38a;text-decoration:none}.team-challenges article a:hover{text-decoration:underline}
+.team-challenges article{display:grid;gap:.4rem;overflow-wrap:anywhere;font-size:.9rem;color:var(--muted);padding:.6rem 0}.team-challenges article+article{border-top:1px solid var(--border)}.team-challenges article a{font-weight:650;color:#edb38a;text-decoration:none}.team-challenges article a:hover{text-decoration:underline}
 .details-heading{display:flex;gap:.6rem;justify-content:space-between;align-items:flex-start;margin-bottom:1rem}
 
 .challenge-participation{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .5rem;border-radius:1rem;background:#233328;color:#b4d8b8;font-size:.69rem;white-space:nowrap}
