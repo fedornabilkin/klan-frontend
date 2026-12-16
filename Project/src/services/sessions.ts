@@ -22,5 +22,8 @@ export const sessionsService = {
   async forMember(id: string, signal: AbortSignal) {
     return (await api.get<ApiResponse<Pick<SessionList, 'items'>>>(`/admin/users/${encodeURIComponent(id)}/sessions`, undefined, signal)).data;
   },
+  revokeForMember(memberId: string, target: string) {
+    return api.delete(`/admin/users/${encodeURIComponent(memberId)}/sessions/${encodeURIComponent(target)}`);
+  },
   revoke(id: string) { return api.delete('/auth/sessions/' + encodeURIComponent(id)); },
 };
