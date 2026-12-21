@@ -133,7 +133,7 @@ onMounted(() => showMonth(currentMonth))
 
 <template lang="pug">
 section.checklist
-  PageHeader(title="Чек-лист дня")
+  PageHeader(title="Чек-лист дня" motto="Самый лёгкий день был вчера.")
   form.panel(@submit.prevent="save")
     label {{ editing ? 'Название позиции' : 'Найти в Клане или создать' }}
       input(ref="titleInput" v-model="name" placeholder="Например, чтение" type="search" required maxlength="100" :disabled="busy")

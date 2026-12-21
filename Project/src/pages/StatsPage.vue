@@ -7,6 +7,7 @@ import { useRealtime } from '@/composables/useRealtime'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import Icon from '@/components/ui/Icon.vue'
+import SectionMotto from '@/components/ui/SectionMotto.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 
 const stats = ref<Statistics | null>(null)
@@ -100,9 +101,10 @@ useRealtime(message => { if (message.type === 'invalidate' && ['stats','*'].incl
             b {{ team.count }}
         EmptyState(v-else title="Команд пока нет")
       section.stats-panel
-        .stats-heading
+        .stats-heading.podium-heading
           h2 Челленджи и призовые места
           Icon(name="trophy")
+          SectionMotto Главное — не участие, а победа.
         article.podium(v-for="challenge in stats.challenges" :key="challenge.id")
           RouterLink.podium-title(:to="`/challenges/${challenge.publicId ?? challenge.id}`") {{ challenge.title }}
           small {{ challenge.finished ? 'Итоги' : 'Текущие места' }}
@@ -146,6 +148,8 @@ useRealtime(message => { if (message.type === 'invalidate' && ['stats','*'].incl
 .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .stats-panel { padding: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; }
 .stats-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.podium-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .5rem; }
+.podium-heading .section-motto { grid-column: 1 / -1; }
 .stats-heading h2 { font-size: 1rem; margin: 0; }
 .stats-heading p { font-size: .8rem; color: #929297; margin: .3rem 0 0; }
 .stats-heading > :deep(svg) { color: #77797e; }

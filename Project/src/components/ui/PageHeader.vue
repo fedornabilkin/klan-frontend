@@ -1,5 +1,7 @@
 <script setup lang="ts">
-defineProps<{ title: string; description?: string; eyebrow?: string }>();
+import SectionMotto from './SectionMotto.vue';
+
+defineProps<{ title: string; description?: string; eyebrow?: string; motto?: string }>();
 </script>
 
 <template lang="pug">
@@ -8,6 +10,7 @@ header.page-header
     p.page-header__eyebrow(v-if="eyebrow") {{ eyebrow }}
     h1 {{ title }}
     p.page-header__description(v-if="description") {{ description }}
+    SectionMotto(v-if="motto") {{ motto }}
   .page-header__actions(v-if="$slots.default || $slots.actions")
     slot(name="actions")
     slot

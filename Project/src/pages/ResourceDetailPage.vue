@@ -13,6 +13,7 @@ import { useRealtime } from '@/composables/useRealtime';
 import { detailBreadcrumb } from '@/composables/useDetailBreadcrumb';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import Icon from '@/components/ui/Icon.vue';
+import SectionMotto from '@/components/ui/SectionMotto.vue';
 import DetailCard from '@/components/features/DetailCard.vue';
 import EntityLikeButton from '@/components/features/EntityLikeButton.vue';
 import FeedbackStatusActions from '@/components/features/FeedbackStatusActions.vue';
@@ -255,6 +256,7 @@ onBeforeUnmount(() => { controller?.abort(); detailBreadcrumb.value = null; });
               progress(:max="standings.target" :value="Math.min(standings.score, standings.target)" aria-label="Выполнение цели челленджа")
               span {{ Math.round(standings.score / standings.target * 100) }}%
             p.progress-caption(v-if="entity.goal") {{ entity.goal.target.toLocaleString('ru-RU') }} {{ entity.goal.unit }} на человека × {{ participantLabel(standings.members) }}
+            SectionMotto Каждый шаг — это пытка, каждый шаг — это победа.
           ChallengeStandings(:standings="standings" :challenge-id="entity.id" :unit="entity.goal?.unit || 'ед.'" :personal-goal="entity.goal?.target ?? 0" :current-user="auth.user?.id")
           ChallengeResultsSection(:key="`results-${entity.id}`" :entity="entity" :current-user="auth.user?.id" :participant="participant" :period="resultPeriod" @saved="daySaved")
         TeamRoster(v-if="resource === 'teams'" :key="entity.id" :team="entity" :manage="auth.can('members.manage')" @saved="rosterSaved")

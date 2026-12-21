@@ -106,7 +106,7 @@ onUnmounted(() => {
 
 <template lang="pug">
 section.snapshot
-  PageHeader(title="Слепок дня" description="Отмечайте, чем занимались каждые 15 минут. Пропущенные интервалы можно заполнить позже. Записи видны только вам.")
+  PageHeader(title="Слепок дня" motto="Если что-то неизбежно — ускоряй." description="Отмечайте, чем занимались каждые 15 минут. Пропущенные интервалы можно заполнить позже. Записи видны только вам.")
   .dates
     button(aria-label="Предыдущий день" :disabled="busy || date === '0001-01-01'" @click="shift(-1)")
       Icon(name="chevron-left")

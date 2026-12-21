@@ -7,6 +7,7 @@ import { communityService } from '@/services/community'
 import { subscribeRealtime } from '@/services/realtime'
 import { useAuthStore } from '@/stores/auth'
 import Icon from '@/components/ui/Icon.vue'
+import SectionMotto from '@/components/ui/SectionMotto.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import ErrorBoundary from '@/components/ui/ErrorBoundary.vue'
 import WorldMap from '@/components/WorldMap.vue'
@@ -234,10 +235,7 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
           p.empty-message(v-if="!activity.length && !activityLoading") Здесь появятся события сообщества.
         .activity-footer(v-if="activityPage < activityPages")
           button(:disabled="activityLoading" @click="loadActivity(true)") {{ activityLoading ? 'Загрузка…' : 'Показать ещё' }}
-      .aside-note
-        Icon(name="quote-left")
-        p Характер проявляется в действиях.
-        span Каждый день — возможность стать сильнее.
+      SectionMotto.dashboard-motto Мечты не работают, пока не работаешь ты.
 </template>
 
 <style scoped>
@@ -261,8 +259,8 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 .leader-place{font-size:.85rem;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
 .team-leaders li:first-child .leader-place{color:var(--accent)}
 .dashboard-teams .empty-message{margin:0;padding:0}
-.aside-note{padding:1.3rem .8rem;color:#7d886e}.aside-note>svg{color:#695238;font-size:1.3rem}.aside-note p{font-family:'Oswald',sans-serif;color:#b8bda9;font-size:1.25rem;margin:.6rem 0 .4rem}.aside-note span{font-size:.67rem;line-height:1.8}.challenge-preview>svg{font-size:.7rem}.inline-error .button{margin-left:.8rem}
 
+.dashboard-motto { align-self: center; margin: 0; padding: 1rem; color: var(--text); font-size: 1.1rem; font-weight: 800 }
 .text-link, .activity-footer button { color: var(--accent) }
 .summary-strip {
   display: grid;
@@ -280,7 +278,7 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 .panel-heading { padding: 1rem; flex-wrap: wrap; gap: .4rem }
 .panel-heading h2 { font-size: 1.2rem; letter-spacing: -.035em }
 .map-tools, .map-footnote, .dashboard-teams, .event-preview, .activity-list { padding-inline: 1rem }
-.map-footnote, .event-meta, .challenge-copy p, .activity-copy time, .aside-note { color: var(--muted); font-size: .78rem }
+.map-footnote, .event-meta, .challenge-copy p, .activity-copy time { color: var(--muted); font-size: .78rem }
 .map-footnote { flex-wrap: wrap }
 .text-link, .activity-footer button { font-size: .8rem; min-height: 2.75rem }
 .map-footnote { padding-block: .3rem }
@@ -307,8 +305,6 @@ onBeforeUnmount(() => { disposed = true; unsubscribe?.(); mapController?.abort()
 .activity-copy { color: var(--text); font-size: .85rem }
 .activity-copy a { color: #ffad7b }
 .event-preview .button { background: var(--accent); color: #18100b; font-size: .88rem; border-radius:var(--control-radius); min-height: 3rem }
-.aside-note p { color: var(--text); font: 800 1.1rem Manrope,sans-serif }
-.aside-note > svg { color: var(--accent) }
 @media (max-width: 40rem) {
   .team-leaders { grid-template-columns: minmax(0,1fr) }
   .map-tools :deep(.popular-tag) { min-height: 2.75rem }
