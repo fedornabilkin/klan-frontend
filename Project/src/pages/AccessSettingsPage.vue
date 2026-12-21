@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { NAlert, NButton, NCheckbox, NInput, NSkeleton, useMessage } from 'naive-ui';
+import { NAlert, NButton, NCheckbox, NInput, NSkeleton, NTooltip, useMessage } from 'naive-ui';
 import type { UserIdentity } from '@shared/contracts';
+import Icon from '@/components/ui/Icon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import { useFilterDelay, searchTerm } from '@/composables/useFilterDelay';
@@ -15,6 +16,8 @@ const admins = ref<UserIdentity[]>([]);
 const groups = ref<AccessGroup[]>([]);
 const membersOnly = ref(false);
 const address = ref('');
+const showChatHelp = ref(false);
+const checkingChat = ref(false);
 const query = ref('');
 const page = ref(1);
 const pages = ref(0);
@@ -74,14 +77,16 @@ async function addGroup() {
   if (!address.value.trim() || busy.value) return;
   busy.value = true;
   chatError.value = '';
+  checkingChat.value = true;
   try {
     const chat = await accessSettings.resolve(address.value.trim());
     if (groups.value.some(group => group.id === chat.id)) { chatError.value = 'Это сообщество уже в списке.'; return; }
     groups.value.push(chat);
     membersOnly.value = true;
     address.value = '';
+    messages.success('Права бота подтверждены. Сохраните настройки, чтобы применить изменения.');
   } catch (cause) { chatError.value = errorMessage(cause); }
-  finally { busy.value = false; }
+  finally { checkingChat.value = false; busy.value = false; }
 }
 async function save() {
   if (!saved.value || busy.value) return;
@@ -130,10 +135,23 @@ template(v-if="saved")
     section.access-card
       h2 Группы и каналы Telegram
       p Для входа достаточно состоять в одном сообществе из списка. Назначьте бота Клана администратором каждого сообщества.
-      label(for="access-chat") Добавить сообщество
+      .chat-label
+        label(for="access-chat") Добавить сообщество
+        NTooltip(v-model:show="showChatHelp" trigger="click" placement="top-end")
+          template(#trigger)
+            button.chat-help(type="button" aria-label="Как узнать ID закрытой группы" :aria-expanded="showChatHelp" :aria-describedby="showChatHelp ? 'chat-guide' : undefined" @keydown.esc="showChatHelp = false")
+              Icon(name="info")
+          #chat-guide(role="tooltip")
+            strong Как узнать ID закрытой группы
+            ol
+              li В меню сообщения в Telegram выберите «Копировать ссылку».
+              li Вставьте ссылку и нажмите «Добавить». ID появится под названием группы.
+              li Нажмите «Сохранить настройки».
+            | Ссылка-приглашение не подходит.
       form.chat-input(@submit.prevent="addGroup")
-        NInput(v-model:value="address" :input-props="{id:'access-chat'}" placeholder="@имя, ссылка t.me или числовой ID" :disabled="busy" @update:value="chatError = ''")
-        NButton(attr-type="submit" :disabled="busy || !address.trim()") Добавить
+        NInput(v-model:value="address" :input-props="{id:'access-chat'}" placeholder="Ссылка на сообщение, @имя, ID" :disabled="busy" @update:value="chatError = ''")
+        NButton(attr-type="submit" :loading="checkingChat" :disabled="busy || !address.trim()") Добавить
+      small(v-if="checkingChat" role="status") Проверяем права бота…
       small(v-if="chatError" role="alert") {{ chatError }}
       ul.entries(v-if="groups.length" aria-label="Разрешённые сообщества")
         li.access-row(v-for="group in groups" :key="group.id")
@@ -155,6 +173,12 @@ h2 { margin:0; font-size:1.15rem }
 p,small { color:var(--muted,#a4aa9f); line-height:1.55 }
 p { margin:.55rem 0 1rem }
 label { display:block; font-weight:650; margin-bottom:.45rem }
+.chat-label { display:flex; align-items:center; gap:.3rem; margin-bottom:.35rem }
+.chat-label label { margin:0 }
+.chat-help { margin-left:auto; display:grid; place-items:center; width:2.25rem; height:2.25rem; padding:0; color:var(--accent); background:transparent; border:none; font-size:1.05rem; cursor:pointer }
+#chat-guide { width:min(18rem,100vw - 5.5rem); font-size:.86rem; line-height:1.5; white-space:normal }
+#chat-guide ol { padding-left:1.25rem; margin:.4rem 0 }
+#chat-guide li + li { margin-top:.3rem }
 .chat-input,.access-row,.save-row { display:flex; gap:.65rem; align-items:center }
 .access-row { justify-content:space-between; padding:.65rem 0; border-bottom:1px solid #ffffff12 }
 .entries { list-style:none; padding:0; margin:.75rem 0 0 }
@@ -164,5 +188,9 @@ label { display:block; font-weight:650; margin-bottom:.45rem }
 .empty { font-size:.88rem; margin:1rem 0 .4rem }
 .save-row { margin-top:1.25rem }
 .notice { margin-bottom:1rem }
+@media(max-width:460px) {
+  .chat-input { flex-wrap:wrap }
+  .chat-input .n-button { margin-left:auto }
+}
 @media(max-width:760px) { .access-grid { grid-template-columns:minmax(0,1fr) } }
 </style>
